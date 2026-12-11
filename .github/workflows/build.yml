@@ -40,6 +40,7 @@ jobs:
           git apply ../port/patches/mpc-engine-program-bank.patch
           git apply ../port/patches/mpc-pattern-cc-capture.patch
           git apply ../port/patches/mpc-local-runtime.patch
+          sha256sum -c ../port/patches/mpc-runtime.SHA256
       - name: Preset converter safety tests
         working-directory: port
         run: python3 -m unittest discover -s tests -p test_preset_converter.py -v
