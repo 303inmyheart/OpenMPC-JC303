@@ -58,8 +58,11 @@ jobs:
         env:
           MPC_RELEASE_TOOLS: ${{ github.workspace }}/mpc-vst-plugins-release-tools
         run: python3 tools/package.py --no-desktop
-      - name: Validate the prepared registry entry
-        run: python3 mpc-vst-plugins-release-tools/tools/catalog_build.py --registry port/catalog/plugins --check-registry
+      - name: Validate the prepared registry entry in the complete catalog
+        working-directory: mpc-vst-plugins-release-tools
+        run: |
+          cp ../port/catalog/plugins/jc303-mpc.json catalog/plugins/jc303-mpc.json
+          python3 tools/catalog_build.py --check-registry
       - name: Upload installer and skin previews for device testing
         uses: actions/upload-artifact@v4
         with:
