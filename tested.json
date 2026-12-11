@@ -29,5 +29,14 @@
     "date": "2026-11-27",
     "notes": "Exact final binary: standard WARN 34.4% p99 / 37.5% max; full stress WARN 33.9% / 38.2%. Maintainer confirmed a historical user-preset copy loads and plugin loading in the prepared 0.7.4 project test. Broader preset/project/menu coverage is not claimed.",
     "binary_sha256": "ca9761e252390f79e21daff2765f39dcdc95adb520aeff2edc472b32b89e38c8"
+  },
+  {
+    "id": "jc303-mpc",
+    "version": "1.1.0",
+    "device": "MPC Live III (Gen2)",
+    "firmware": "3.10.1",
+    "date": "2026-12-11",
+    "binary_sha256": "dc04f11398d7a4f65b0c5955286d67a9e1fe857a01d6891f3e9ae7557019e2ee",
+    "notes": "Exact stripped release library: standard WARN 27.0% p99 / 32.9% max; full stress WARN 25.3% / 46.3%. Maintainer reported the preceding 1.0.7 candidate working; 1.1.0 changes version metadata and packaging, retaining its synthesis/UI source. Exact 1.1.0 hardware evidence is the temporary-copy benchmark, not a separately claimed installed GUI/project smoke test. Multi-instance and extended-session acceptance remain unverified."
   }
 ]

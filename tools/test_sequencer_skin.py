@@ -156,5 +156,60 @@ try:
     for col,c in enumerate(lines):
         x,y,w,h=rect(c);assert (x,y,w,h)==(110+col*67,130,2,458)
         assert c['bounds']['additionalInvalidatingHandles']==[f'IndexedEnabling/1/2/Parameter {ids[f"seqPlayView{col+1}"]}']
+    # Keep the actual idle notifier active between raw rotary events. Direct
+    # input acknowledgements must not reset its fractional gesture direction.
+    for key in ('seqLength','patternSlot'):
+        setparam(e,ids[key],0);time.sleep(.03);previous=0
+        for k in range(1,51):
+            setparam(e,ids[key],.3*k/15);time.sleep(.012)
+            current=get(e,ids[key]);assert current+1e-6>=previous,(key,k,'idle feedback reversed rotary sweep')
+            previous=current
+        assert abs(previous-1)<1e-6,(key,'sweep must reach final slot')
+    assert round(value('seqLength64'))==16,'legacy length writes must still update modern length alias'
+    print('Actual native VST: idle-interleaved legacy length and pattern Q-Link sweeps remain monotonic; length alias follows PASS')
     print(f'{checked} native grid controls, all 176 flag-cell hit targets and ON/OFF transitions:  SDK toggle actions/IDs verified; real VST note, octave, flag and page bindings PASS; 16 playhead lines verified. Actual MPC touch acceptance pending.')
 finally:call(e,1,0,0,None,0)
+
+# Banner is confined to the empty SYNTH header and depends on a device setting.
+for page,components in pages.items():
+    banners=[c for c in components if c['componentData']['type']=='jc303 preset help button']
+    dismiss=[c for c in components if c['componentData']['type']=='jc303 dismiss help banner']
+    assert len(banners)==len(dismiss)==int(page=='SYNTH'),(page,'SYNTH-only info banner')
+    for c in banners+dismiss:
+        assert c['bounds']['additionalInvalidatingHandles']==['IndexedEnabling/1/2/Parameter 618']
+        x,y,w,h=map(int,c['bounds']['bounds'].split());assert 31<=y and y+h<=100
+    for kind in ('jc303 setup help button','jc303 show help banner'):
+        assert sum(c['componentData']['type']==kind for c in components)==int(page=='SETUP')
+assert ids['presetInfoBanner']==618 and ids['uiPreferenceStatus']==619
+assert params[618]['default']==1
+print('SYNTH-only conditional banner/dismissal; permanent SETUP help/global switch; frozen IDs PASS')
+
+for c in pages['SETUP']:
+    if c['componentData']['type'] in ('jc303 setup help button','jc303 show help banner','jc303 preference save status'):
+        x,y,w,h=rect(c);assert 544<=y and y+h<=582,'help row must not cover switch captions/footer'
+for kind in ('jc303 dismiss help banner','jc303 show help banner'):
+    d=defs[kind];assert d['hideQLinkBounds']
+    assert actions_of(d)==actions_of(referenceDef),'banner toggle must follow native persistent switch recipe'
+
+assert tabs['PATTERNS']['fnKeyIndex']==tabs['SEQUENCE']['fnKeyIndex']
+assert tabs['PATTERNS']['fnKeySubIndex']==6
+assert set(p for p in bank('PATTERNS').values() if p>=0)=={ids['patternSlot'],ids['patternStoreTarget']}
+cells=[c for c in pages['PATTERNS'] if c['componentData']['type']=='jc303 pattern recall']
+assert len(cells)==16
+assert {binding(c) for c in cells}==set(range(ids['patternRecall1'],ids['patternRecall16']+1))
+for c in cells:
+    x,y,w,h=rect(c);assert w>=120 and h>=50 and 128<=y and y+h<=274
+    assert c['bounds']['acceptsHWFocus']=='No'
+assert defs['jc303 pattern recall']['hideQLinkBounds']
+print('PATTERNS: sixteen touch-only recall cells; only recall/store-target knobs use Q-Links; native bounds PASS')
+
+for key in ('patternLearn','patternLearnNext','patternLearnPrev'):
+    assert not params[ids[key]].get('momentary'),'listening must persist until learned/cancelled'
+    controls=[c for c in pages['PATTERNS'] if any(m['value']==f'Parameter {ids[key]}' for m in c.get('handle remapping',{}).get('map',[]) if m['key']=='Data')]
+    assert len(controls)==1
+    control=controls[0];definition=defs[control['componentData']['type']]
+    assert actions_of(definition)==actions_of(referenceDef)
+    button=next(c for c in definition['componentsData'] if c['componentData']['type']=='Button')['componentData']['data']
+    assert button['onImage']==key+'_on.png' and button['offImage']==key+'_off.png'
+    assert definition['hideQLinkBounds'] and ids[key] not in bank('PATTERNS').values()
+print('Three illuminated learning buttons: persistent listening, native LED state, no Q-Link bindings PASS')

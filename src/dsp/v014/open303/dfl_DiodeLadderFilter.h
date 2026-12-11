@@ -196,6 +196,7 @@ namespace dfl014
 
     /** Causes the filter to re-calculate the coefficients. */
     INLINE void calculateCoefficients();
+    INLINE void updateRateAndFeedbackCoefficients();
 
     /** Implements the waveshaping nonlinearity. */
     INLINE double shape(double x);
@@ -307,6 +308,11 @@ namespace dfl014
     double satBiasNorm;           // 1 / slope of the shaper at satBias
     double passbandCompensation;  // bass comp amount, 0..1
     double resonance;             // resonance parameter (0-1, pre-skewed by Open303)
+    static constexpr double CUTOFF_NODES[11] = { 300, 500, 800, 1000, 2000, 3000, 5000, 8000, 12000, 16000, 20000 };
+    double cutoffNodeLogs[11] = {};
+    double potCacheResonance = -1.0, potCacheValue = 0.0;
+    double trimCacheDrive = 0.0, trimCacheResonance = 0.0;
+    bool trimCacheValid = false, trimCacheHiFi = false;
     double sampleRate;
     double mode = 0.0;            // response mode, 0 = LP, 0.5 = BP, 1 = HP
 
@@ -455,6 +461,10 @@ namespace dfl014
     // supplies the p^1..p^4 terms; the LP term stays the Hi-Fi ladder's own output.
     double shadowZ[4] = {}, shadowLoadState = 0.0;
     INLINE void stepShadow(double un, double fmMod, double* lp, double& w);
+    double rateCacheSampleRate = -1.0, rateCacheFeedback = -1.0;
+    double couplingG = 0.0, rateCacheNetA[NET_N] = {};
+    int feedbackInterval = 0;
+    double feedbackFraction = 0.0;
     double netA[NET_N] = {};      // feedback network: TPT one-pole coefficients g / (1 + g)
     double netState[NET_N] = {};
     double shelfRatio = 1.0;      // NET_SHELF_ZERO / shelf pole
@@ -493,19 +503,47 @@ namespace dfl014
       calculateCoefficients();
   }
 
+  INLINE void DiodeLadderFilter::updateRateAndFeedbackCoefficients()
+  {
+    if(sampleRate != rateCacheSampleRate || feedbackHpFreq != rateCacheFeedback)
+    {
+      rateCacheSampleRate = sampleRate;
+      rateCacheFeedback = feedbackHpFreq;
+      envA = 1.0 - std::exp(-1000.0 / (TENSION_ENV_MS * sampleRate));
+      unMeanA = 1.0 - std::exp(-2.0 * M_PI * UN_MEAN_HZ / sampleRate);
+      couplingG = std::tan(PI * std::min(getCouplingPoleHz(), 0.45 * sampleRate) / sampleRate);
+      for (int i = 0; i < NET_N; ++i)
+      {
+        const double p = NET_POLE[i] * (i == 0 ? feedbackHpFreq / 115.0 : 1.0);
+        const double gn = std::tan(std::min(0.5 * p / sampleRate, 1.4));
+        rateCacheNetA[i] = gn / (1.0 + gn);
+      }
+      shelfRatio = NET_SHELF_ZERO / NET_POLE[NET_N - 1];
+      static const double FN[3] = { 57.5, FEEDBACK_DEFAULT, 268.0 };
+      const double lf = std::log(std::clamp(feedbackHpFreq, FN[0], FN[2]));
+      const int fi = (lf < std::log(FN[1])) ? 0 : 1;
+      const double ff = (lf - std::log(FN[fi])) / (std::log(FN[fi + 1]) - std::log(FN[fi]));
+      feedbackInterval = fi;
+      feedbackFraction = ff;
+    }
+    // reset() temporarily replaces netA while settling Bite's DC operating
+    // point. Always restore the actual network on a coefficient update, even
+    // when the sample-rate/feedback cache is already current.
+    for(int i = 0; i < NET_N; ++i) netA[i] = rateCacheNetA[i];
+  }
+
   INLINE void DiodeLadderFilter::calculateCoefficients()
   {
     // Bilinear transform, prewarped at the cutoff (the resonant peak) rather than the stage rate, so the peak
     // frequency does not depend on the sample rate (stage rate tuned to the circuit's ladder core, see CUTOFF_TUNING)
     double gCoeff = CUTOFF_TUNING * tan(PI * cutoff / sampleRate);
-    envA = 1.0 - std::exp(-1000.0 / (TENSION_ENV_MS * sampleRate));
-    unMeanA = 1.0 - std::exp(-2.0 * M_PI * UN_MEAN_HZ / sampleRate);
+    updateRateAndFeedbackCoefficients();
     double gp1 = 1.0 + gCoeff;
 
     // Q21 loading on stage 4 (see LOAD_KAPPA): rate g (1 + kappa rho), input (a4 lp3 + kappa rho w) / (1 + kappa rho),
     // w = (gl lp4 + loadState) / (1 + gl) solved with it. rho = gl / g is the coupling pole over the stage rate in the
     // discrete domain, so the tap relations (updateTapMix) hold exactly.
-    const double gl = std::tan(PI * std::min(getCouplingPoleHz(), 0.45 * sampleRate) / sampleRate);
+    const double gl = couplingG;
     const double rho = gl / gCoeff;
     loadKR = LOAD_KAPPA * rho;
     const double g4 = gCoeff * (1.0 + loadKR);
@@ -561,14 +599,8 @@ namespace dfl014
     // KNC is the measured self-oscillation threshold (growth test, native_solver) at the Filter Feedback nodes
     // 57.5 / 79 / 268 Hz (knob 1.0 / default / 0; Open303 maps the knob). The knob stops at Q21 beta about 500:
     // beyond it the coupling network's ~7 Hz mode motorboats at high resonance (SPICE: beta 800 at full pot).
-    for (int i = 0; i < NET_N; ++i)
-    {
-      const double p = NET_POLE[i] * (i == 0 ? feedbackHpFreq / 115.0 : 1.0);
-      const double gn = std::tan(std::min(0.5 * p / sampleRate, 1.4));
-      netA[i] = gn / (1.0 + gn);
-    }
-    shelfRatio = NET_SHELF_ZERO / NET_POLE[NET_N - 1];
-    static const double CN[11] = { 300, 500, 800, 1000, 2000, 3000, 5000, 8000, 12000, 16000, 20000 };
+
+    const auto& CN = CUTOFF_NODES;
     static const double AN[7]  = { 0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0 };
     static const double KNT[11][7] = {
       { 0, 3.438, 7.573, 8.984, 12.574, 14.438, 16.671 },
@@ -586,25 +618,30 @@ namespace dfl014
       { 27.171, 22.849, 20.567, 19.830, 18.391, 17.921, 17.549, 17.341, 17.225, 17.166, 17.130 },
       { 30.769, 24.833, 21.745, 20.754, 18.835, 18.214, 17.722, 17.448, 17.295, 17.219, 17.172 },
       { 59.998, 45.040, 33.247, 29.640, 22.947, 20.876, 19.280, 18.405, 17.922, 17.681, 17.535 } };
-    const double pot = getResonancePot();
+    if(resonance != potCacheResonance)
+    {
+      potCacheResonance = resonance;
+      potCacheValue = getResonancePot();
+    }
+    const double pot = potCacheValue;
     double lc = std::log(std::clamp(cutoff, CN[0], CN[10]));
-    int ci = 0; while (ci < 9 && std::log(CN[ci + 1]) < lc) ++ci;
-    const double cf = (lc - std::log(CN[ci])) / (std::log(CN[ci + 1]) - std::log(CN[ci]));
+    int ci = 0; while (ci < 9 && cutoffNodeLogs[ci + 1] < lc) ++ci;
+    const double cf = (lc - cutoffNodeLogs[ci]) / (cutoffNodeLogs[ci + 1] - cutoffNodeLogs[ci]);
     int ai = 0; while (ai < 5 && AN[ai + 1] < pot) ++ai;
     const double af = std::clamp((pot - AN[ai]) / (AN[ai + 1] - AN[ai]), 0.0, 1.0);
     auto at = [&](int c) { return KNT[c][ai] + af * (KNT[c][ai + 1] - KNT[c][ai]); };
     double effK = loopGainTrim * (at(ci) + cf * (at(ci + 1) - at(ci)));
-    static const double FN[3] = { 57.5, FEEDBACK_DEFAULT, 268.0 };
-    const double lf = std::log(std::clamp(feedbackHpFreq, FN[0], FN[2]));
-    const int fi = (lf < std::log(FN[1])) ? 0 : 1;
-    const double ff = (lf - std::log(FN[fi])) / (std::log(FN[fi + 1]) - std::log(FN[fi]));
+    const int fi = feedbackInterval;
+    const double ff = feedbackFraction;
     auto kcAt = [&](int h) { return KNC[h][ci] + cf * (KNC[h][ci + 1] - KNC[h][ci]); };
     // the cap rises with a trim above 1 (a hot unit may self-oscillate); below 1 the trim only lowers K
     effK = std::min(effK, K_MARGIN * std::max(loopGainTrim, 1.0) * (kcAt(fi) + ff * (kcAt(fi + 1) - kcAt(fi))));
     K = effK;
     logLoopGain = std::log1p(effK);
 
-    // Drive level compensation (see DT_* above)
+    // This compensation depends on drive/resonance/quality, not cutoff.
+    // Preserve the exact interpolation and pow expressions when a key changes.
+    if(!trimCacheValid || drive != trimCacheDrive || resonance != trimCacheResonance || hiFi != trimCacheHiFi)
     {
       static const double DN[DT_DRIVE_N] = { -3.0, 0.0, 4.5, 9.0, 12.5, 16.0 };
       static const double RN[DT_RES_N]   = { 0.0, 0.6245, 0.9235, 1.0 };
@@ -639,6 +676,10 @@ namespace dfl014
         const double b = T[m][ri + 1][di] + df * (T[m][ri + 1][di + 1] - T[m][ri + 1][di]);
         driveTrim[m] = pow(10.0, (a + rf * (b - a)) / 20.0);
       }
+      trimCacheDrive = drive;
+      trimCacheResonance = resonance;
+      trimCacheHiFi = hiFi;
+      trimCacheValid = true;
     }
   }
 

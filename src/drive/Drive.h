@@ -18,6 +18,9 @@ public:
     void setDisperse(float amount) noexcept;
     bool processing()const noexcept;
     float process(float dry) noexcept;
+    static constexpr int BlockCapacity=128, MinBlockFrames=16;
+    bool canProcessBlock() const noexcept;
+    void processBlock(float* mono,int frames) noexcept;
     void save(std::ostream&) const;
     static bool parse(std::istream&,Settings&);
     void load(const Settings&);

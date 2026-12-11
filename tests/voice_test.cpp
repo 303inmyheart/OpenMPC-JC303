@@ -338,6 +338,7 @@ void slideRangeMigration() {
 }
 #include "sequence_checks.h"
 #include "drive_checks.h"
+#include "drive_block_checks.h"
 #include "modern_checks.h"
 #include "sequence64_checks.h"
 #include "scale_checks.h"
@@ -347,8 +348,12 @@ void slideRangeMigration() {
 #include "mod_page_checks.h"
 #include "drive_fx_checks.h"
 #include "factory_checks.h"
+#include "ui_preferences_checks.h"
+#include "pattern_checks.h"
+#include "action_checks.h"
 int main() {
-    try { referenceTest(); statesAndMidi(); modulationStress(); hostUiSync(); waveformSweep(); slideRangeMigration(); sequenceChecks(); driveChecks(); modernChecks(); sequence64Checks(); scaleChecks(); playbackUiChecks(); matrixChecks(); runModeChecks(); modPageChecks(); driveFxChecks(); factoryChecks(); }
+    std::setvbuf(stdout,nullptr,_IOLBF,0);
+    try { actionChecks(); patternChecks(); uiPreferencesChecks(); referenceTest(); statesAndMidi(); modulationStress(); hostUiSync(); waveformSweep(); slideRangeMigration(); sequenceChecks(); driveChecks(); driveBlockChecks(); modernChecks(); sequence64Checks(); scaleChecks(); playbackUiChecks(); matrixChecks(); runModeChecks(); modPageChecks(); driveFxChecks(); factoryChecks(); }
     catch(const std::exception& e) { std::fprintf(stderr,"FAIL: %s\n",e.what()); return 1; }
     std::puts("JC303 behavioural tests PASSED");
     return 0;

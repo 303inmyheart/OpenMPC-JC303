@@ -1,0 +1,23 @@
+--- a/wrapper/vst2_wrap.c
++++ b/wrapper/vst2_wrap.c
+@@ -1035,9 +1035,20 @@
+     w->cc_changed[i] = 1;
+ }
+ 
++#if defined(ENGINE_CC_CAPTURE) && ENGINE_CC_CAPTURE
++int mpc_engine_owns_cc(void *, const uint8_t *) __attribute__((weak));
++#endif
+ static int midi_control(wrap_t *w, const uint8_t *m) {
+     if ((m[0] & 0xF0) != 0xB0) return 0;
+     int cc = m[1] & 127, v = m[2] & 127;
++#if defined(ENGINE_CC_CAPTURE) && ENGINE_CC_CAPTURE
++    if(mpc_engine_owns_cc){
++        pthread_mutex_lock(&w->lock);
++        int owned=mpc_engine_owns_cc(w->dsp,m);
++        pthread_mutex_unlock(&w->lock);
++        if(owned)return 0; /* Queue to the engine at its original sample offset. */
++    }
++#endif
+ #ifdef HAS_CC_MAP
+     if (cc >= 20 && cc <= 35 && PLUG_CC[cc - 20] >= 0) { cc_set(w, PLUG_CC[cc - 20], v / 127.0f); return 1; }
+ #endif

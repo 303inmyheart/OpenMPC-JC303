@@ -1,7 +1,7 @@
 """Single source of truth for native function keys and meaningful Q-Link banks."""
 GROUPS=(('SYNTH',('SYNTH',)),('MODS',('MODS','ENGINE','FILTER','LEGACY')),
         ('LFO / MATRIX',('LFO','MATRIX1','MATRIX2','MATRIX3','MATRIX4')),
-        ('SEQUENCE',('SEQUENCE','ARTIC','SEQTOOLS','SEQLIVE','SEQKEY','GENERATE')),
+        ('SEQUENCE',('SEQUENCE','ARTIC','SEQTOOLS','SEQLIVE','SEQKEY','GENERATE','PATTERNS')),
         ('DRIVE',('DRIVE',)),('SETUP',('SETUP',)))
 LOCATION={name:(main,sub,title) for main,(title,names) in enumerate(GROUPS) for sub,name in enumerate(names)}
 def banks(tab):

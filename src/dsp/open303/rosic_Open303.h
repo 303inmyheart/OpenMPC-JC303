@@ -459,8 +459,12 @@ namespace rosic
     tmp1 = envScaler * ( tmp1 - envOffset );  // seems not to work yet
     tmp2 = accentGain*tmp2;
     double instCutoff = cutoff * pow(2.0, tmp1+tmp2+lfoFilterMod);
-    filter.setCutoff(instCutoff);
-    diodeFilter.setCutoff(instCutoff);
+    // Coefficients do not advance filter history. Refresh only the sounding
+    // model; switching refreshes its current cutoff before its next sample.
+    if(currentFilterType == FILTER_TEEBEE)
+      filter.setCutoff(instCutoff);
+    else
+      diodeFilter.setCutoff(instCutoff);
 
     double ampEnvOut = ampEnv.getSample();
     //ampEnvOut += 0.45*filterEnvOut + accentGain*6.8*filterEnvOut;

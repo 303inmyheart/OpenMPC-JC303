@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: open-mpc/mpc-vst-plugins
-          ref: 132b0db05c3903f1aeb37a5021a0b556811eb55a
+          ref: dc6e50c45fc4fc8e61cc64316e6146d9344da958
           path: mpc-vst-plugins-release-tools
           persist-credentials: false
       - name: Install build dependencies
@@ -38,6 +38,8 @@ jobs:
           git apply ../port/patches/mpc-float32.patch
           git apply ../port/patches/mpc-async-revision-cache.patch
           git apply ../port/patches/mpc-engine-program-bank.patch
+          git apply ../port/patches/mpc-pattern-cc-capture.patch
+          git apply ../port/patches/mpc-local-runtime.patch
       - name: Preset converter safety tests
         working-directory: port
         run: python3 -m unittest discover -s tests -p test_preset_converter.py -v

@@ -1,7 +1,97 @@
 # JC303 MPC and MPC porting roadmap
 
-Status: 2026-11-27. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
+Status: 2026-12-11. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
 Hardware testing has been performed on MPC Live III only.
+
+## Release 1.1.0
+
+- Includes the accepted 1.0.7 development candidate: persistent 16-slot pattern
+  bank, Knob/Next/Previous MIDI Learn, resetting action buttons and dismissible
+  SYNTH-only banner with device-wide preference.
+- Retains all optimization rounds without reducing synthesis quality or models.
+- Exact final Live III benchmark: standard WARN 27.0% p99 / 32.9% max;
+  full stress WARN 25.3% / 46.3%. Reports: benchmarks/1.1.0/README.md.
+- New release-tools pin, safe updater data preservation, preset converter and
+  both pattern-bank/preset-migration tutorials are included.
+- Future JC303 optimization: controlled same-preset CPU comparison and broader
+  multi-instance/long-session tests. Remaining feature items are listed below.
+- Next port: LSP Spectrum Analyzer, then the Geonkick follow-up, then Fire.
+  The full queue is retained at the end of this roadmap.
+
+## Development history incorporated in 1.1.0
+
+- 1.0.5: SYNTH-only, dismissible PRESET INFO banner; default On, device-wide
+  preference independent of sound presets/projects. SETUP retains help and a
+  banner switch. Native sanitizers, ARM64/QEMU, skin and installer preservation
+  checks passed; installed on Live III with backup and 552 payload hashes
+  verified. Maintainer confirmed the banner behavior works.
+- 1.0.6 implemented: sixteen shared/persistent user pattern slots, separate
+  recall/store targets, touch cells and two Q-Links, explicit Store/Reload.
+- Optional MIDI Learn captures controller plus channel; no predefined CC.
+  Clear MIDI removes it. Repeated same-slot values preserve edits; learning
+  excludes sustain/panic/NRPN and does not also recall on the learning message.
+- Local validation passed: full64 payload, sound isolation, persistence,
+  Gate/Trigger continuity, learned-CC priority/sample timing and idle rotary
+  stability; native sanitizers, actual ARM64/QEMU, skin and zero-warning ZIP.
+  Standard installer retains bank/banner preferences byte-for-byte.
+  Installed on Live III with backup, 611 file hashes and 30 presets verified.
+- Maintainer confirmed 1.0.6 works; reference preset is running again.
+- 1.0.7 built: ARM64 recurrent row-loop scheduling, preserving arithmetic
+  order and all model/quality settings; old/new 37-model regression added.
+- Also in 1.0.7: three illuminated Learn buttons, independent Knob/Next/Prev
+  assignments (CC or note buttons), and reliable one-shot action release.
+  Read old pattern banks; explicit changes upgrade them to the new format.
+- 1.0.7 offline validation passed: native sanitizers, complete ARM64/QEMU,
+  3,670,016 bit-identical old/new samples per architecture, zero-warning ZIP
+  and V1/V2 bank/banner preservation. Desktop ZIP only; not installed.
+- The maintainer subsequently accepted the candidate. The final 1.1.0 benchmark
+  and release status above supersede these development-only delivery notes.
+
+## Optimization development history (1.0.1–1.0.4)
+
+The JC303 release milestone is complete; Fire resumes after LSP Spectrum Analyzer and the Geonkick follow-up.
+
+- Implemented locally: exact pitch/cutoff log caches, Supersaw detune cache,
+  frequency-keyed pulse-envelope interpolation and fixed table-log denominators.
+- Offline validation passed: 46 old/new scenarios and 1,703,936 bit-identical
+  samples per architecture (native and ARM64/QEMU), native sanitizers, full
+  ARM64 VST suite, 30 native preset exports, skin and zero-warning catalog checks.
+- Installed on Live III with backup, 548 verified files and application restart;
+  unrelated registry settings preserved. The maintainer reports it works.
+- Exhaustive preset/project recall coverage remains open.
+- 1.0.2 built and installed: skip inactive legacy filter coefficient work;
+  cache modern Diode rate/feedback network constants. Native sanitizers, full
+  ARM64/QEMU, 30 native preset exports, skin and installer checks passed.
+  49 old/new scenarios / 1,802,240 samples per architecture are bit-identical
+  to 1.0.1. Backed up previous version; 548 files verified after install.
+  Hardware listening/recall acceptance for 1.0.2 is pending.
+- 1.0.3 built and installed: cache Diode interpolation/compensation constants
+  by their true inputs. Original HiFi solver retained. Full native sanitizers,
+  ARM64/QEMU, 30 presets, skin and zero-warning installer checks passed.
+  Per architecture: 49 cases / 1,802,240 samples plus 524,288 private-reference
+  samples at synthetic 120 BPM are bit-identical to 1.0.2.
+  Hardware hearing/recall acceptance and measured CPU benefit remain pending.
+- 1.0.4 built and installed: bounded steady Post-VCA neural spans, scalar
+  fallback for transitions/Disperse/Pre-VCA/short renders and no added latency.
+  Native sanitizers/full ARM64/QEMU/37-model exact scalar-block tests passed.
+  Old/new native and ARM64 each cover 2,588,672 bit-identical samples, including
+  private modern/legacy wet-state transition traces. Installer: zero warnings.
+  Maintainer confirmed 1.0.4 works; actual CPU benefit remains unmeasured.
+- Read-only live-project diagnosis: low-rate instruction-pointer samples point
+  mainly to the neural Drive among directly attributed JC303 samples. This is
+  no old/new performance comparison.
+- Pending: 1.0.2 hardware listening/recall acceptance; actual CPU benefit
+  has not yet been measured. A new formal/store benchmark is for the final release only.
+- Future optimization reference: the maintainer's saved private performance
+  preset, modern Diode HiFi / active four-slot modulation / internal sequence /
+  neural Drive. Keep the matching MPC test project for tempo and note input.
+  This is separate from the official release/store benchmark.
+- Next investigation: whether to extend span processing to Disperse and
+  Pre-VCA, with the same exact-state requirements. Guarded idle handling and
+  zero-input neural optimization remain later work; Mix-zero history must be
+  preserved. Controlled old/new CPU measurement is for the final release.
+  Both require state/tail/retrigger continuity; no automatic silence gate or
+  reduced-quality processing is included in this candidate.
 
 ## Release 1.0.0
 
@@ -97,25 +187,35 @@ required upgrade steps.
   the desktop assignable-mod-knob workflow.
 
 Existing MIDI notes, pad playing, sustain/step recording and native MPC Q-Links
-remain. Key/scale snapping is a future decision; current scales are a visual guide.
+remain. The explicit pattern-bank Knob/Next/Prev MIDI Learn is included; the
+exclusion above concerns additional synthesis/macros. Key/scale snapping is a
+future decision; current scales are a visual guide.
 
 ## Other ports
 
-1. **Geonkick MPC** — 1.0 is published; 1.0.1 manufacturer correction is
-   installed for testing. Next: equivalent preset/project migration checks,
-   English in-plugin instructions and tutorial/release notes. Curve points
-   receive no Q-Links.
-   Upstream: https://github.com/quamplex/geonkick
-2. **Fire** — queued; source/license/dependency and ARM64 feasibility review.
+Geonkick MPC1.0.1 is published. Curve points remain touch-only, without Q-Links.
+
+1. **LSP Spectrum Analyzer MPC** — next new port after the current JC303 work;
+   licence, dependency, ARM64 performance and MPC UI feasibility review first.
+   Upstream: https://github.com/lsp-plugins/lsp-plugins-spectrum-analyzer
+2. **Geonkick MPC follow-up** — immediately after LSP: analyzer, sharper waveform/
+   envelope curves using the existing Fire/LSP work, an optional dismissible
+   banner like JC303 and additional CPU/UI optimization. Retain all peaks,
+   layer binding, touch-only point editing and background/audio architecture.
+3. **Fire MPC** — resume after Geonkick. Modulation 0.0.23 is installed but awaits
+   hardware acceptance; slots and parallel routing were already implemented.
    Upstream: https://github.com/jerryuhoo/Fire
-3. **Wolf Shaper** — queued after Fire; feasibility review pending.
+4. **F-Sidechain MPC** — source/licence and MPC feasibility review first.
+   Upstream: https://github.com/fazilirak/Music/releases
+5. **Wolf Shaper MPC** — feasibility review pending.
    Upstream: https://github.com/wolf-plugins/wolf-shaper
-4. **BYOD** — navigation/usability feasibility review before committing to a port:
-   adding, connecting and editing blocks must be practical on MPC touch/Q-Links.
+6. **Jellybone MPC** — source/licence and MPC feasibility review first.
+   Upstream: https://github.com/fazilirak/Music/releases
+7. **F-Saturator MPC** — source/licence and MPC feasibility review first.
+   Upstream: https://github.com/fazilirak/Music/releases
+8. **BYOD** — navigation/usability review: adding, connecting and editing blocks
+   must be practical on MPC touch/Q-Links.
    Upstream: https://github.com/Chowdhury-DSP/BYOD
-5. **Surge** — queued after BYOD; license, dependency, ARM64 performance and MPC
-   navigation feasibility review pending.
-   Upstream: https://github.com/surge-synthesizer/surge
 
 ## Delivery and licensing
 

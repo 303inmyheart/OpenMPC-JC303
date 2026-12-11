@@ -739,6 +739,7 @@ namespace rosic014
     std::atomic<int> pitchBank { 0 };
     double ampScaler;        // final volume as raw factor
     double oscFreq;          // frequecy of the oscillator (without pitchbend)
+    double logOscFreq;       // exact log(oscFreq), refreshed with the note target
     double sampleRate;       // the (non-oversampled) sample rate
     double level;            // master volume level (in dB)
     double levelByVel;       // velocity dependence of the level (in dB)
@@ -764,6 +765,7 @@ namespace rosic014
     double reverseTempoBpm;  // host tempo in BPM (0 = unknown); snaps prediction to the 16th grid
     double slideTime;        // the time to slide from one note to another (in ms)
     double cutoff;           // nominal cutoff frequency of the filter
+    double log2Cutoff;       // exact log2(cutoff), refreshed by setCutoff
     double envMod;           // strength of the envelope modulation in percent
     double envUpFraction;    // fraction of the envelope that goes upward
     double envOffset;        // offset for the normalized envelope ('bipolarity' parameter)
@@ -1009,7 +1011,7 @@ namespace rosic014
     // The portamento slew runs in the log-frequency domain (glide log(freq), then exponentiate back to Hz)
     // so the slide is an exponential in pitch/cents rather than in Hz - this matches how a real 303 slews
     // its pitch CV (volts/octave) and keeps octave slides from lingering in the low end.
-    double slewedFreq = exp( pitchSlewLimiter.getSample( log(oscFreq) ) );
+    double slewedFreq = exp( pitchSlewLimiter.getSample( logOscFreq ) );
     if( revDepth > 0.0 )
     {
       // inverse portamento: the forward slew glides old->new at the note's silent head, so in reverse
@@ -1182,7 +1184,7 @@ namespace rosic014
     tmp1 *= 1.0 + muteMorph * (muteEnvFactor - 1.0);
 
     // Anti-zipper: dynamically smooth the (block-rate) cutoff parameter before it drives the filter, in log2(Hz)
-    double smoothedCutoff = exp2(cutoffSmoother.getSample(log2(cutoff)));
+    double smoothedCutoff = exp2(cutoffSmoother.getSample(log2Cutoff));
     double instCutoff = smoothedCutoff * (1.0 + muteMorph * (muteCutoffFactor - 1.0));  // mute: darker tone
     instCutoff *= pow(2.0, tmp1+tmp2+mod.cutoffOctaves);
     // These two setters rebuild coefficients. Keep the sounding and incoming

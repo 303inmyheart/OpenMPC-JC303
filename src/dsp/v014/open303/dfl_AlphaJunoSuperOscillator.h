@@ -41,6 +41,7 @@ namespace dfl014
     {
       freq   = 440.0;
       spread = 0.0;
+      detune = calcDetune(spread);
       mix    = 0.75;
       updateMixGains();
       rngState = 0x2545F491u;  // arbitrary nonzero seed
@@ -83,7 +84,12 @@ namespace dfl014
     /** Detune spread, 0..1 (0 = unison/bypassed, 1 = maximum spread). */
     inline void setDetune(double newSpread)
     {
-      spread = (newSpread < 0.0) ? 0.0 : (newSpread > 1.0 ? 1.0 : newSpread);
+      const double next = (newSpread < 0.0) ? 0.0 : (newSpread > 1.0 ? 1.0 : newSpread);
+      if( next != spread )
+      {
+        spread = next;
+        detune = calcDetune(spread);
+      }
     }
 
     /** Center/side balance, 0..1 (higher = more side-voice level). */
@@ -107,7 +113,7 @@ namespace dfl014
 
       if( spread > SPREAD_EPS )
       {
-        double det = calcDetune(spread);
+        const double det = detune; // unchanged curve; evaluated only when spread changes
         for( int i = 0; i < NUM_SIDES; i++ )
         {
           sides[i].setFrequency(freq * (1.0 + det * offsets[i]));
@@ -174,6 +180,7 @@ namespace dfl014
 
     double freq;
     double spread;      // detune spread, 0..1
+    double detune;      // cached Szabo curve for spread
     double mix;         // center/side balance, 0..1
     double centerGain;
     double sideGain;

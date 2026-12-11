@@ -1,4 +1,8 @@
-# Read before updating: JC303 MPC 1.0.0
+# Read before updating: older JC303 MPC presets
+
+Version 1.1.0 keeps the plugin identity and sound-state format introduced in 1.0.0.
+Updating from 1.0.0 needs no new conversion. The instructions below apply to
+older personal presets that still name the previous manufacturer.
 
 **The manufacturer changes from `midilab` to `303inmyheart`. Older personal MPC presets
 can need migration even though the plugin UID stays the same. The installer
@@ -72,5 +76,7 @@ no blanket project-compatibility claim is made.
 
 ## In-plugin help
 
-PRESET INFO in the black header opens the English guide.
+PRESET INFO in the black header on SYNTH opens the English guide. If the
+banner is hidden, open SETUP → PRESET HELP / TUTORIAL. SETUP also lets you
+restore the banner; its preference is remembered across projects and presets.
 [Rendered guide preview](https://github.com/303inmyheart/OpenMPC-JC303/blob/jc303-mpc-v1.0.0/docs/preset-help.png) (local render, not a device screenshot).

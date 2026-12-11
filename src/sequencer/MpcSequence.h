@@ -3,6 +3,7 @@
 #include "v014/AcidSequencer303.h"
 #include "SeqParams.h"
 #include "ScaleGuide.h"
+#include "PatternData.h"
 #include "../RunModeParams.h"
 
 // Append-only host adapter. Legacy chunks retain the original event engine;
@@ -354,6 +355,13 @@ public:
         return LegacyMpcSequence::display(p,out,size);
     }
     bool tileOn(int p)const{return p>=TileFirst&&p<TileFirst+16&&p-TileFirst==selected()%16;}
+    // A direct host input already knows its accepted value. Notify aliases and
+    // derived cells, but do not reset that input's fractional gesture history.
+    void acknowledge(int p){
+        if(p<first||p>=NPARAMS||std::binary_search(PLUG_LIVE,PLUG_LIVE+PLUG_LIVE_COUNT,p)||PARAMS[p].string_display||PARAMS[p].momentary)return;
+        dirty[p]=false;shown[p]=get(p);LegacyMpcSequence::acknowledge(p);
+        if(p==Length&&modern())dirty[seqparam::seqLength64]=true;
+    }
     int changed(char*out,int size){
         refreshViews();
         const int ts=triggerStatus();if(ts!=lastTriggerStatus){lastTriggerStatus=ts;dirty[runparam::Status]=true;}
@@ -384,5 +392,31 @@ public:
     }
     void load(const Snapshot&snap){stop();startMode=0;dirty[runparam::Mode]=true;guide=ScaleGuide{};seq.clearHistory();LegacyMpcSequence::load(snap);base=snap.settings;for(int p=seqparam::First;p<=seqparam::seqFollow;++p)c(p)=def(p);c(seqparam::seqTiming)=0;c(seqparam::seqLength64)=snap.settings[Length-first];c(seqparam::seqSelected64)=snap.settings[Selected-first];for(int n=0;n<64;++n){Step s;s.rest=true;seq.replaceStep(n,s);}changedViews();}
     void loadExtended(const Extended&snap){stop();guide=snap.guide;cfg=snap.settings;for(int n=0;n<64;++n)seq.replaceStep(n,snap.steps[n]);configure();changedViews();}
+    PatternData bankPattern()const{
+        PatternData p;
+        for(int i=0;i<stored;++i)p.base[i]=get(first+i);
+        for(int i=0;i<int(p.settings.size());++i)p.settings[i]=get(seqparam::First+i);
+        for(int i=0;i<64;++i)p.steps[i]=step(i);
+        p.guide=guide;
+        // Running/recording and editor focus belong to the current instance.
+        p.base[Enable-first]=0;p.base[Record-first]=0;p.base[Selected-first]=1;
+        p.settings[seqparam::seqPage-seqparam::First]=0;
+        p.settings[seqparam::seqSelected64-seqparam::First]=1;
+        return p;
+    }
+    void recallBankPattern(const PatternData& pattern){
+        const float enabled=get(Enable),recording=get(Record);
+        Snapshot legacy;legacy.settings=pattern.base;
+        legacy.settings[Enable-first]=enabled;legacy.settings[Record-first]=recording;
+        for(int i=0;i<16;++i){const auto& s=pattern.steps[i];legacy.steps[i]={s.note,s.rest,s.accent,s.slide,s.tie};}
+        // Do not call stop()/loadExtended(): they clear Note Gate/Trigger latches.
+        seq.stop();clock.invalidate();vibrating=false;vibValue=0;vibPhase=0;localBeat=0;
+        LegacyMpcSequence::load(legacy);base=legacy.settings;cfg=pattern.settings;guide=pattern.guide;
+        for(int i=0;i<64;++i)seq.replaceStep(i,pattern.steps[i]);
+        seq.clearHistory();configure();if(startMode&&!modern())ensureModern();
+        for(int p=first;p<TileFirst+16;++p)dirty[p]=true;
+        for(int p=seqparam::First;p<=seqparam::seqFollow;++p)dirty[p]=true;
+        dirty[runparam::Status]=true;changedViews();publish();
+    }
     void legacyReset(){Snapshot s;for(int p=first;p<first+stored;++p)s.settings[p-first]=std::round(def(p));load(s);}
 };

@@ -92,10 +92,13 @@ if a.bench:
 build.run([sys.executable,RELEASE_TOOLS/'tools/release.py',
            '--so',binary,'--skin',skin,'--entry',ROOT/'build/pluginlist-entry.xml',
            '--version',VERSION,'--id',CONFIG['id'],'--license',CONFIG['license'],
-           '--repo',CONFIG['repo'],
+           '--repo',CONFIG['repo'],'--user-data','ui-preferences.txt','--user-data','pattern-bank.txt',
            '--extra',str(notices)+':LICENSES.txt',
            '--extra',str(ROOT/'PRESET-MIGRATION.md')+':PRESET-MIGRATION.md',
+           '--extra',str(ROOT/'PATTERN-BANK.md')+':PATTERN-BANK.md',
            '--extra',str(ROOT/'CHANGELOG.md')+':CHANGELOG.md',
+           '--extra',str(ROOT/'docs/PRESET-CONVERTER.md')+':docs/PRESET-CONVERTER.md',
+           '--extra',str(ROOT/'tools/convert_mpc_presets.py')+':tools/convert_mpc_presets.py',
            '--about',CONFIG['about'],
            '--requires',CONFIG['requires'],*[v for folder in CONFIG.get('retire',[]) for v in ('--retire',folder)],*bench_args,
            '-o',release_dir])
@@ -113,6 +116,28 @@ if a.bench:
     text=text.replace(original,'Measured on MPC Live III (Gen2, Cortex-A76 core 4, MPC OS 3.10.1)')
     text=text.replace('As a rule of thumb, several instances run comfortably when p99 is under 15%.',
         'These are one audio thread block-budget percentages, not the MPC project CPU meter; multi-instance capacity is not established by this result.')
+    # Scope the generic upstream instructions to this Gen2 / 3.10.1+ port.
+    start=text.index('## Requirements\n');end=text.index('## MPC OS 3.10.1 and later',start)
+    text=text[:start]+'''## Requirements
+
+- A Gen2 MPC with aarch64 / 64-bit ARM, running **MPC OS 3.10.1 or newer**.
+  Hardware testing has been performed on **MPC Live III only**. No Gen1 build is included.
+- Enable **Preferences → Enhancements → External Plugin Support**.
+- Import the intact release ZIP into OpenMPC Installer for a scripted install or update.
+  Running the bundled script directly needs a root SSH shell. Save your project first:
+  the scripted installer stops and restarts the MPC application.
+- Plugins live in `VST2 Plugins/` at the root of a drive, for example
+  `/nvme/VST2 Plugins` on Live III. The installer preserves declared user files.
+
+'''+text[end:]
+    text=text.replace("sh /tmp/JC303-MPC-"+VERSION+"/install.sh -t '<your Synths folder>'` (on MPC OS 3.10.1 and later, leave out `-t`)",
+                      "sh /tmp/JC303-MPC-"+VERSION+"/install.sh`")
+    start=text.index('Your own files go in ');end=text.index('\n\n',start)
+    text=text[:start]+'''The plugin saves its banner preference in `ui-preferences.txt` and its user pattern bank / MIDI assignments in
+`pattern-bank.txt`, both files inside the installed plugin folder. The scripted installer preserves them when updating.
+Back them up with your user data; do not treat them as directories.'''+text[end:]
+    start=text.index('## Install by hand (MPC OS before 3.10.1)');end=text.index('## CPU',start)
+    text=text[:start]+text[end:]
     stress_path=ROOT/'benchmarks'/VERSION/'bench.json'
     stress=json.loads(stress_path.read_text())
     assert stress['binary_sha256']==bench['binary_sha256'] and stress['version']==VERSION
@@ -142,6 +167,10 @@ with zipfile.ZipFile(release) as archive:
     assert init.findtext('preset')=='Init' and init.find('PLUGIN').attrib['uid']=='4a634d33'
     assert not any(name.endswith('0000-Default.xpl') for name in archive.namelist())
     manifest=json.loads(archive.read(top+'/mpc-plugin.json'))
+    assert manifest['user_data']==['ui-preferences.txt','pattern-bank.txt']
+    for private in ('ui-preferences.txt','pattern-bank.txt'):
+        assert top+'/portable/'+folder+'/'+private not in archive.namelist()
+    assert archive.read(top+'/portable/'+folder+'/PATTERN-BANK.md')==(ROOT/'PATTERN-BANK.md').read_bytes()
     assert manifest['arch']=='aarch64' and manifest['id']=='jc303-mpc'
     assert manifest['manufacturer']==build.CFG['vendor'] and manifest['retire']==CONFIG['retire']
     akai=json.loads(archive.read(top+'/portable/'+folder+'/plugin.json'))
@@ -151,7 +180,11 @@ with zipfile.ZipFile(release) as archive:
     assert sum(name.endswith('.xpl') for name in archive.namelist())==30
     assert top+'/portable/'+folder+'/Factory-Licenses.txt' in archive.namelist()
     assert sum(name.endswith('.so') for name in archive.namelist())==1
-    assert not any(name.endswith(('.o','.cpp','.c','.py','.log','.ttf')) for name in archive.namelist())
+    converter=top+'/portable/'+folder+'/tools/convert_mpc_presets.py'
+    assert archive.read(converter)==(ROOT/'tools/convert_mpc_presets.py').read_bytes()
+    assert archive.read(top+'/portable/'+folder+'/docs/PRESET-CONVERTER.md')==(ROOT/'docs/PRESET-CONVERTER.md').read_bytes()
+    # The converter is an intentional end-user utility, not a build script.
+    assert not any(name.endswith(('.o','.cpp','.c','.h','.py','.log','.ttf')) and name!=converter for name in archive.namelist())
     for line in archive.read(top+'/SHA256SUMS').decode().splitlines():
         digest,name=line.split('  ',1)
         assert hashlib.sha256(archive.read(top+'/'+name)).hexdigest()==digest

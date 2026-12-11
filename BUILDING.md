@@ -15,9 +15,11 @@ git -C ../mpc-vst-plugins checkout ef05a26c6e59f1bfd3ef2023e6a9d8b371b61310
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-float32.patch"
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-async-revision-cache.patch"
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-engine-program-bank.patch"
+git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-pattern-cc-capture.patch"
+git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-local-runtime.patch"
 ```
 
-Use that commit and apply the three included patches once, in that order, to a clean checkout. The
+Use that commit and apply the five included patches once, in that order, to a clean checkout. The
 patch supplies the float engine ABI, stepped Q-Link feedback and host loop
 metadata this port expects. It includes the new audio_format.h file. The second
 patch supplies the async UI path and opt-in ASYNC_IDLE_NOTIFY: stopped-input
@@ -28,8 +30,8 @@ Native test hosts allow async callbacks to drain; callback counters are atomic.
 Release templates/checks are pinned separately to the current catalog revision:
 
 ```sh
-git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261127
-git -C ../mpc-vst-plugins-release-tools-20261127 checkout 132b0db05c3903f1aeb37a5021a0b556811eb55a
+git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261211
+git -C ../mpc-vst-plugins-release-tools-20261211 checkout dc6e50c45fc4fc8e61cc64316e6146d9344da958
 ```
 
 This keeps the tested wrapper patch/base stable while using current catalog

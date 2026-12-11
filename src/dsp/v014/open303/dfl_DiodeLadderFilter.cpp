@@ -39,6 +39,8 @@ DiodeLadderFilter::DiodeLadderFilter()
   SG1 = SG2 = SG3 = SG4 = 0.0;
   GAMMA = 0.0;
 
+  // Exact logarithms of immutable table nodes, outside the audio-rate path.
+  for(int i = 0; i < 11; ++i) cutoffNodeLogs[i] = std::log(CUTOFF_NODES[i]);
   calculateCoefficients();
   reset();
 }

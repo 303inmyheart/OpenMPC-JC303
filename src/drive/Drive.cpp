@@ -46,6 +46,21 @@ struct DcBlocker {
         s1=2*v1-s1;s2=2*v2-s2;
         return v0;
     }
+    float processBlockSample(float x) noexcept {
+#if defined(__aarch64__)
+        // Match the existing scalar ARM kernel's fused operations exactly.
+        // In particular v2 rounds a2*s1 before the fused a3*v3 sum; ordinary
+        // inlining into a span loop can contract the other product instead.
+        const float v3=x-s2;
+        const float v0=std::fma(a1,v3,-(ak*s1));
+        const float v1=std::fma(a2,v3,a1*s1);
+        const float v2=std::fma(a3,v3,a2*s1)+s2;
+        s1=std::fma(2.0f,v1,-s1);s2=std::fma(2.0f,v2,-s2);
+        return v0;
+#else
+        return process(x);
+#endif
+    }
     void reset() {s1=s2=0;}
 };
 float gainFor(float level) {return std::pow(10.0f,(-30.0f+36.0f*level)/20.0f);}
@@ -190,6 +205,56 @@ struct GuitarDrive::Impl {
         }
         return result;
     }
+    bool canProcessBlock() const noexcept {
+        return active>=0 && pending<0 && settings.enabled>=.5f &&
+            activeToken==requested.load(std::memory_order_acquire) &&
+            enabled.remaining==0 && enabled.current==1 &&
+            modelFade.remaining==0 && modelFade.current==1 &&
+            condition.remaining==0 && gain.remaining==0 && mix.remaining==0 &&
+            disperser.bypassed();
+    }
+    void processBlock(float* mono,int frames) noexcept {
+        if(!mono || frames<=0)return;
+        if(frames<GuitarDrive::MinBlockFrames || !canProcessBlock()) {
+            for(int i=0;i<frames;++i)mono[i]=process(mono[i]);
+            return;
+        }
+        // Bypass still clears Disperse's active marker in the scalar path.
+        // Do it once here so re-enabling it starts from the same reset state.
+        (void)disperser.process(0);
+        const float amount=std::clamp(mix.current+mixModulation,0.0f,1.0f);
+        const float effectiveMix=amount*enabled.current*modelFade.current;
+        if(effectiveMix>0 && effectiveMix<1 && effectiveMix!=cachedMix) {
+            cachedMix=effectiveMix;
+            dryGain=std::cos(pi*.5f*effectiveMix);wetGain=std::sin(pi*.5f*effectiveMix);
+        }
+        auto& slot=slots[active];
+        alignas(16) float wet[GuitarDrive::BlockCapacity];
+        alignas(16) float conditions[GuitarDrive::BlockCapacity];
+        for(int offset=0;offset<frames;) {
+            const int count=std::min(frames-offset,GuitarDrive::BlockCapacity);
+            float* dry=mono+offset;
+            if(slot.inputs==1) {
+                for(int i=0;i<count;++i)wet[i]=dry[i]*gain.current;
+                slot.plain.process({wet,static_cast<size_t>(count)},true);
+            } else {
+                std::copy_n(dry,count,wet);
+                std::fill_n(conditions,count,condition.current);
+                slot.conditioned.process_conditioned({wet,static_cast<size_t>(count)},
+                    {conditions,static_cast<size_t>(count)},true);
+            }
+            // Network, DC filter and mix retain their original per-sample
+            // order within each stage. The DC output never feeds the network.
+            for(int i=0;i<count;++i) {
+                float w=slot.dc.processBlockSample(wet[i]);
+                if(!std::isfinite(w)){w=0;slot.dc.reset();}
+                if(effectiveMix<=0)continue; // keep the network/DC history warm
+                if(effectiveMix>=1)dry[i]=w;
+                else dry[i]=dryGain*dry[i]+wetGain*w;
+            }
+            offset+=count;
+        }
+    }
     int status() const {
         if(settings.enabled<.5f) return 0;
         const auto target=requested.load(std::memory_order_acquire);
@@ -241,6 +306,8 @@ bool GuitarDrive::processing()const noexcept{return impl->active>=0 && (impl->se
 void GuitarDrive::beginRender(){impl->begin();}
 void GuitarDrive::setMixModulation(float amount)noexcept{impl->mixModulation=std::isfinite(amount)?std::clamp(amount,-1.0f,1.0f):0;}
 float GuitarDrive::process(float x) noexcept{return impl->process(x);}
+bool GuitarDrive::canProcessBlock()const noexcept{return impl->canProcessBlock();}
+void GuitarDrive::processBlock(float* mono,int frames)noexcept{impl->processBlock(mono,frames);}
 void GuitarDrive::save(std::ostream& out) const {
     const auto& s=impl->settings;
     // Store model identity by filename as well as the fixed parameter order.

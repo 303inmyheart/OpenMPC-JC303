@@ -15,6 +15,7 @@ public:
     DriveDisperser(){filter.setSampleRate(44100);filter.setStages(8);filter.setSpread(2);filter.setQ(1);filter.reset();}
     static double cornerFor(float value){return 150.0*std::pow(20.0,value);}
     void setAmount(float value)noexcept{amount=std::clamp(value,0.0f,1.0f);}
+    bool bypassed()const noexcept{return amount<=0;}
     float process(float x)noexcept{
         if(amount<=0){active=false;return x;}
         const double target=std::log(150.0)+amount*std::log(20.0);

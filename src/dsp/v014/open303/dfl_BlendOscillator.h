@@ -181,6 +181,8 @@ namespace dfl014
     bool   circuitPulseShape = true;
     int    envRow = 0;            // ENV_FREQ row below the current frequency (set in calculateIncrement)
     double envRowFrac = 0.0;      // interpolation weight towards envRow + 1
+    double envLogRatio[ENV_ROWS-1]; // invariant table interval denominators
+    double envFrequency = -1.0; // cache key; outside the clamped table range
     double envLead = 0.0;         // ENV_LEAD at the current frequency
     // below a sag of 1 the envelope is the circuit's with its rise compressed in time by the sag around the nominal
     // edge, up to node warpK (the rise's peak), and the rest stretched to fill the segment; the lead before the edge
@@ -221,11 +223,16 @@ namespace dfl014
 
     // envelope row: ENV_FREQ is roughly log-spaced, so interpolate in log frequency (clamped to the table)
     const double f = std::min(std::max(freq, ENV_FREQ[0]), ENV_FREQ[ENV_ROWS-1]);
+    // Envelope coefficients depend only on clamped frequency, not sample rate
+    // or phase. Keep advancing/recalculating increment above on every call.
+    if( f == envFrequency )
+      return;
+    envFrequency = f;
     int r = 0;
     while( r < ENV_ROWS-2 && ENV_FREQ[r+1] < f )
       r++;
     envRow     = r;
-    envRowFrac = std::log(f/ENV_FREQ[r]) / std::log(ENV_FREQ[r+1]/ENV_FREQ[r]);
+    envRowFrac = std::log(f/ENV_FREQ[r]) / envLogRatio[r];
     envLead    = ENV_LEAD[r] + envRowFrac*(ENV_LEAD[r+1]-ENV_LEAD[r]);
   }
 

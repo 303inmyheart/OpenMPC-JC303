@@ -12,8 +12,14 @@ extern "C" {
 #include "MatrixParams.h"
 #include "ModSettings.h"
 #include "DriveFxParams.h"
+#include "UiParams.h"
+#include "UiPreferences.h"
+#include "PatternLibrary.h"
+#include "PatternParams.h"
 #include "factory_sounds.h"
 #include <array>
+#include <bitset>
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -57,7 +63,125 @@ struct Voice {
     bool silenced = false;
     bool sustainArmed = true;
 
-    Voice() {
+    std::shared_ptr<UiPreferences> ui;
+    std::shared_ptr<PatternLibrary> patterns;
+    int patternSlot=0,storeTarget=0,activePattern=-1,patternMessage=0,lastPatternStatus=-1;
+    uint64_t activePatternVersion=0,lastBankRevision=UINT64_MAX;
+    int patternLearning=0; // 0 idle, 1 knob, 2 next, 3 previous
+    std::array<std::bitset<128>,16> patternButtonNotes{};
+    std::array<std::chrono::steady_clock::time_point,3> buttonPressTime{};
+    void patternChanged(){
+        dirty[patternparam::Slot]=dirty[patternparam::Target]=dirty[patternparam::Learn]=true;
+        dirty[patternparam::Info]=dirty[patternparam::MidiInfo]=true;
+        dirty[patternparam::LearnNext]=dirty[patternparam::LearnPrev]=true;
+        for(int i=0;i<16;++i)dirty[patternparam::ViewFirst+i]=true;
+    }
+    void recallPattern(int slot,bool force){
+        if(slot<0||slot>=16)return;
+        patternSlot=slot;
+        if(!force&&activePattern==slot&&activePatternVersion==patterns->slotVersion(slot)){patternChanged();return;}
+        PatternData pattern;uint64_t version=0;int result=patterns->recall(slot,pattern,version);
+        if(result==1){sequence.recallBankPattern(pattern);activePattern=slot;activePatternVersion=version;patternMessage=1;}
+        else patternMessage=result<0?4:2; // busy / empty: keep the current sequence
+        patternChanged();
+    }
+    void adjacentPattern(int direction){
+        for(int offset=1;offset<=16;++offset){int slot=(patternSlot+direction*offset+32)%16;
+            if(patterns->present(slot)){recallPattern(slot,false);return;}}
+        patternMessage=2;patternChanged();
+    }
+    bool ownsCc(const uint8_t* message)const{
+        if((message[0]&0xf0)!=0xb0)return false;
+        const int cc=message[1]&127,channel=message[0]&15,control=1+channel*128+cc;
+        if(patternLearning&&PatternLibrary::learnable(cc))return true;
+        for(int role=0;role<3;++role)if(patterns->mapping(role)==control)return true;
+        return false;
+    }
+    bool patternMidi(const uint8_t* message){
+        const int status=message[0]&0xf0,key=message[1]&127,channel=message[0]&15,velocity=message[2]&127;
+        const bool note=status==0x90||status==0x80;
+        const bool press=note&&status==0x90&&velocity>0;
+        if(note&&patternButtonNotes[channel].test(key)){
+            if(!press)patternButtonNotes[channel].reset(key);
+            return true; // also consume a learned button's release after Clear/relearn
+        }
+        const bool cc=status==0xb0;
+        if(patternLearning&&((cc&&PatternLibrary::learnable(key))||(press&&patternLearning>1))){
+            // Low CC is a button release, not its learn/advance gesture.
+            if(patternLearning>1&&cc&&velocity<64)return true;
+            const int role=patternLearning-1;
+            const bool learned=role?patterns->learnButton(role,channel,key,note):patterns->learn(channel,key);
+            if(note)patternButtonNotes[channel].set(key);
+            if(role)buttonPressTime[role]=std::chrono::steady_clock::now();
+            patternLearning=0;patternMessage=learned?5:6;patternChanged();return true;
+        }
+        if(cc){
+            const int control=1+channel*128+key;
+            if(patterns->mapping()==control){recallPattern(velocity/8,false);return true;}
+            for(int role=1;role<=2;++role)if(patterns->mapping(role)==control){
+                if(velocity>=64){auto now=std::chrono::steady_clock::now();
+                    if(now-buttonPressTime[role]>=std::chrono::milliseconds(150)){buttonPressTime[role]=now;adjacentPattern(role==1?1:-1);}}
+                return true;
+            }
+        }
+        if(note){
+            const int control=2049+channel*128+key;
+            for(int role=1;role<=2;++role)if(patterns->mapping(role)==control){
+                if(press){patternButtonNotes[channel].set(key);adjacentPattern(role==1?1:-1);}
+                return true; // also consume a release received after startup/Stop
+            }
+        }
+        return false;
+    }
+    void setPattern(int index,float value){
+        if(index==patternparam::Slot){if(int(value)-1!=patternSlot)recallPattern(int(value)-1,false);return;}
+        if(index==patternparam::Target){storeTarget=int(value)-1;return;}
+        if(index==patternparam::Learn||index==patternparam::LearnNext||index==patternparam::LearnPrev){
+            const int mode=index==patternparam::Learn?1:index==patternparam::LearnNext?2:3;
+            const int before=patternLearning;
+            if(value>.5f)patternLearning=mode;else if(patternLearning==mode)patternLearning=0;
+            if(before!=patternLearning)patternChanged();
+            return;
+        }
+        if(value<.5f)return;
+        if(index==patternparam::Store){
+            const auto pattern=sequence.bankPattern();uint64_t version=0;
+            if(patterns->store(storeTarget,pattern,&version)){activePattern=storeTarget;activePatternVersion=version;patternSlot=storeTarget;patternMessage=3;}
+            else patternMessage=patterns->invalid()?6:4;
+        }else if(index==patternparam::Forget){patterns->forget();patternLearning=false;patternMessage=7;}
+        else if(index==patternparam::Reload){recallPattern(patternSlot,true);return;}
+        else if(index>=patternparam::RecallFirst&&index<patternparam::RecallFirst+16){recallPattern(index-patternparam::RecallFirst,true);return;}
+        patternChanged();
+    }
+    int patternText(int index,char* out,int size)const{
+        if(index==patternparam::Slot)return std::snprintf(out,size,"%d",patternSlot+1);
+        if(index==patternparam::Target)return std::snprintf(out,size,"%d",storeTarget+1);
+        if(index==patternparam::Learn)return std::snprintf(out,size,"%d",patternLearning==1);
+        if(index==patternparam::LearnNext)return std::snprintf(out,size,"%d",patternLearning==2);
+        if(index==patternparam::LearnPrev)return std::snprintf(out,size,"%d",patternLearning==3);
+        if(index==patternparam::SaveStatus)return std::snprintf(out,size,"%d",patterns->status());
+        if(index==patternparam::MidiInfo){
+            if(patternLearning)return std::snprintf(out,size,patternLearning==1?"Move MIDI knob - tap LEARN KNOB to cancel":patternLearning==2?"Press NEXT MIDI button (CC or note)":"Press PREV MIDI button (CC or note)");
+            char labels[3][20]{};
+            for(int role=0;role<3;++role){const int mapping=patterns->mapping(role);
+                if(!mapping)std::snprintf(labels[role],sizeof labels[role],"-");
+                else {const bool note=mapping>2048;const int value=(mapping-1)%2048;
+                    std::snprintf(labels[role],sizeof labels[role],"%s%d/%d",note?"NOTE":"CC",value%128,value/128+1);}}
+            return std::snprintf(out,size,"KNOB %s | NEXT %s | PREV %s",labels[0],labels[1],labels[2]);
+        }
+        if(index==patternparam::Info){
+            if(patterns->invalid())return std::snprintf(out,size,"Bank file invalid - original kept; storage disabled");
+            if(patterns->status()==2)return std::snprintf(out,size,"Could not save bank - patterns only in memory");
+            static const char* messages[]{"Store patterns separately from sounds","Pattern recalled - sound unchanged","Empty slot - current pattern kept","Stored current pattern","Bank busy - please try again","MIDI learned - ready for next input","Could not save assignment","All MIDI assignments cleared"};
+            return std::snprintf(out,size,"%s",messages[patternMessage]);
+        }
+        if(index>=patternparam::ViewFirst&&index<patternparam::ViewFirst+16){const int slot=index-patternparam::ViewFirst;
+            return std::snprintf(out,size,"%d",activePattern==slot?2:patterns->present(slot)?1:0);
+        }
+        return std::snprintf(out,size,"0");
+    }
+    int lastUiBanner=-1,lastUiStatus=-1;
+    explicit Voice(std::shared_ptr<UiPreferences> preferences,std::shared_ptr<PatternLibrary> library):ui(std::move(preferences)),patterns(std::move(library)) {
         core.setSampleRate(44100);
         resetExtra(true);
         resetMatrix();
@@ -66,6 +190,7 @@ struct Voice {
         for (int i = 0; i < voiceParams; ++i) values[i] = PARAMS[i].def;
         sequence.onVoiceNote([this]{silenced=false;});
         applyAll();
+        lastBankRevision=patterns->revision();lastPatternStatus=patterns->status();
     }
     bool isModern() const {return extra[0]>.5f;}
     void noteOn(int n,int velocity){if(isModern())modern.noteOn(n,velocity);else core.noteOn(n,velocity,0);}
@@ -131,6 +256,7 @@ struct Voice {
     }
     void loadPreset(int index) {
         if(index<0 || index>=presetCount || index==preset) return;
+        patternLearning=false;activePattern=-1;patternMessage=0;patternChanged();
         if(index>=legacyPresetCount) {
             // Original factory sounds leave the user's sequence and tuning intact.
             stop();
@@ -191,6 +317,12 @@ struct Voice {
             if(!PARAMS[i].string_display && !PARAMS[i].momentary && i!=GuitarDrive::Status) dirty[i]=true;
     }
     int changed(char* key,int size) {
+        const auto bankRevision=patterns->revision();const int bankStatus=patterns->status();
+        if(bankRevision!=lastBankRevision){lastBankRevision=bankRevision;patternChanged();}
+        if(bankStatus!=lastPatternStatus){lastPatternStatus=bankStatus;dirty[patternparam::SaveStatus]=dirty[patternparam::Info]=true;}
+        const int banner=ui->banner(), preferenceStatus=ui->status();
+        if(banner!=lastUiBanner){lastUiBanner=banner;dirty[uiparam::Banner]=true;}
+        if(preferenceStatus!=lastUiStatus){lastUiStatus=preferenceStatus;dirty[uiparam::Status]=true;}
         const int rs=routingStatus();if(rs!=lastRoutingStatus){lastRoutingStatus=rs;dirty[drivefx::Status]=true;}
         const int ms=matrixStatus();if(ms!=lastMatrixStatus){lastMatrixStatus=ms;dirty[matrixparam::matrixStatus]=true;}
         const int status=static_cast<int>(drive.get(GuitarDrive::Status));
@@ -259,6 +391,7 @@ struct Voice {
         std::string trailing;
         if (input >> trailing) return;
         if (version == "JC303-MPC-1") restored[Slide] *= 358.0f/998.0f;
+        patternLearning=false;activePattern=-1;patternMessage=0;patternChanged();
         stop();
         if(hasSequence) sequence.load(pattern); else sequence.legacyReset();
         if(stateVersion>=6)sequence.loadExtended(extended);
@@ -291,14 +424,15 @@ int indexOf(const char* key) {
     for(unsigned probe=0;probe<keySlots;++probe){int i=table[slot];if(i<0)return -1;if(!std::strcmp(key,PARAMS[i].key))return i;slot=(slot+1)&(keySlots-1);}
     return -1;
 }
-void* create(const char*) {
+void* create(const char* directory) {
     (void)parameterIndex(); // construct lookup before any real-time call
-    try { return new Voice; } catch (...) { return nullptr; }
+    try { return new Voice(UiPreferences::shared(directory),PatternLibrary::shared(directory)); } catch (...) { return nullptr; }
 }
 void destroy(void* instance) { delete static_cast<Voice*>(instance); }
 void midi(void* instance, const uint8_t* msg, int length) {
     if (!instance || !msg || length < 3) return;
     auto& v = *static_cast<Voice*>(instance);
+    if(v.patternMidi(msg))return;
     const int status = msg[0] & 0xf0, note = msg[1] & 127, velocity = msg[2] & 127;
     if (status == 0x90 && velocity) {
         const bool legato=std::any_of(v.held.begin(),v.held.end(),[](bool x){return x;});
@@ -316,6 +450,8 @@ void midi(void* instance, const uint8_t* msg, int length) {
     } else if (status == 0xb0 && (note == 120 || note == 123)) {
         v.sequence.stop();
         v.stop(note == 120);
+        for(auto& held:v.patternButtonNotes)held.reset();
+        v.buttonPressTime.fill({});
     } else if(status==0xb0 && note==64) {
         if(velocity>=64 && v.sustainArmed) { v.sequence.recordRest(); v.sustainArmed=false; }
         if(velocity<64) v.sustainArmed=true;
@@ -339,6 +475,9 @@ void set(void* instance, const char* key, const char* text) {
                  std::min(PARAMS[i].nopts ? static_cast<float>(PARAMS[i].nopts - 1) : PARAMS[i].max, x));
     if (PARAMS[i].nopts) x = std::round(x);
     if (PARAMS[i].int_display) x=std::round(x);
+    if(i>=patternparam::Slot&&i<patternparam::End){v.setPattern(i,x);v.dirty[i]=false;return;}
+    if(i==uiparam::Banner){v.ui->banner(x>.5f);return;}
+    if(i==uiparam::Status)return;
     if(i>=drivefx::First && i<drivefx::First+drivefx::Count){v.driveFx[i-drivefx::First]=x;if(i==drivefx::Disperse)v.drive.setDisperse(x);return;}
     if(i==drivefx::Status)return;
     if(i>=pageparam::First && i<pageparam::End){if(v.pages[i-pageparam::First]!=x){v.pages[i-pageparam::First]=x;v.applyAll();}return;}
@@ -350,14 +489,14 @@ void set(void* instance, const char* key, const char* text) {
         v.modern.configureMatrix(v.matrix.data(),v.pages.data());return;
     }
     if(i>=matrixparam::matrixStatus && i<matrixparam::End && i!=runparam::Mode)return;
-    if(i==runparam::Mode){if(x!=v.sequence.get(i)){v.sequence.set(i,x);v.stop(true);}return;}
+    if(i==runparam::Mode){if(x!=v.sequence.get(i)){v.sequence.set(i,x);v.sequence.acknowledge(i);v.stop(true);}return;}
     if(i>=ModernVoice::First && i<ModernVoice::First+ModernVoice::Count){
         if(i==ModernVoice::Engine && x!=v.extra[0]){v.sequence.stop();v.stop(true);}
         v.extra[i-ModernVoice::First]=x;v.modern.configure(v.values.data(),v.extra.data(),v.pages.data(),v.extensions.data());return;
     }
     if(i==Voice::presetParam) {v.loadPreset(static_cast<int>(x));return;}
     if(i>=GuitarDrive::First && i<=GuitarDrive::Status) {v.drive.set(i,x);return;}
-    if(i>=voiceParams) { v.sequence.set(i,x); return; }
+    if(i>=voiceParams) { v.sequence.set(i,x);v.sequence.acknowledge(i); return; }
     if(i==LfoDest){
         if(x==v.values[i] && x==v.matrix[0])return;
         v.values[i]=x;v.matrix[0]=x;v.apply(i);v.dirty[matrixparam::matrixDest1]=true;
@@ -403,6 +542,9 @@ int get(void* instance, const char* key, char* out, int size) {
         return static_cast<int>(text.size());
     }
     const int i = indexOf(key);
+    if(i>=patternparam::Slot&&i<patternparam::End)return v.patternText(i,out,size);
+    if(i==uiparam::Banner)return std::snprintf(out,size,"%d",v.ui->banner());
+    if(i==uiparam::Status)return std::snprintf(out,size,"%d",v.ui->status());
     if(i>=drivefx::First && i<drivefx::First+drivefx::Count)return std::snprintf(out,size,"%.9g",v.driveFx[i-drivefx::First]);
     if(i==drivefx::Status)return std::snprintf(out,size,"%d",v.routingStatus());
     if(i>=pageparam::First && i<pageparam::End)return std::snprintf(out,size,"%.9g",v.pages[i-pageparam::First]);
@@ -472,6 +614,28 @@ void render(void* instance, mpc_sample_t* out, int frames) {
     v.drive.beginRender();
     v.routeTarget=v.isModern()&&v.driveFx[0]>.5f;
     if(!v.drive.processing() || v.silenced){v.route=v.routeTarget;v.routeGain=1;}
+    // Post-VCA has no feedback from Drive into the voice. Under stable
+    // routing, generate bounded dry chunks and run the same recurrent network
+    // over a span. Wrapper MIDI splits and per-sample sequencer/pitch stay exact.
+    // Only onVoiceNote runs inside sequence.sample(), and it clears silenced;
+    // immediate panic and all parameter/routing changes are serialized outside.
+    if(frames>=GuitarDrive::MinBlockFrames && !v.silenced &&
+       v.route==0 && v.routeTarget==0 && v.routeGain==1 && v.drive.canProcessBlock()) {
+        alignas(16) float mono[GuitarDrive::BlockCapacity];
+        for(int offset=0;offset<frames;) {
+            const int count=std::min(frames-offset,GuitarDrive::BlockCapacity);
+            for(int i=0;i<count;++i) {
+                v.sequence.sample();
+                double pitch=v.sequence.pitchMod();
+                if(pitch!=v.lastPitchMod){if(v.isModern())v.modern.pitchBend(pitch);else v.core.setPitchBend(pitch);v.lastPitchMod=pitch;}
+                mono[i]=static_cast<float>(v.isModern()?v.modern.sample():v.core.getSample());
+            }
+            v.drive.processBlock(mono,count);
+            for(int i=0;i<count;++i)out[2*(offset+i)]=out[2*(offset+i)+1]=mono[i];
+            offset+=count;
+        }
+        return;
+    }
     for (int i = 0; i < frames; ++i) {
         v.sequence.sample();
         double pitch=v.sequence.pitchMod();
@@ -498,3 +662,7 @@ extern "C" void mpc_engine_cycle(void* instance,double start,double end,int acti
 extern "C" int mpc_engine_changed(void* instance,char* key,int size) {
     return static_cast<Voice*>(instance)->changed(key,size);
 }
+
+extern "C" int mpc_engine_ui_only_input(const char* key) { return !std::strcmp(key,"presetInfoBanner")||!std::strcmp(key,"patternLearn")||!std::strcmp(key,"patternForget")||!std::strcmp(key,"patternStore")||!std::strcmp(key,"patternLearnNext")||!std::strcmp(key,"patternLearnPrev"); }
+
+extern "C" int mpc_engine_owns_cc(void* instance,const uint8_t* message){return static_cast<Voice*>(instance)->ownsCc(message);}

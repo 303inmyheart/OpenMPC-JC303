@@ -162,6 +162,7 @@ public:
         return 0;
     }
     bool tileOn(int p) const { return p-TileFirst==selected(); }
+    void acknowledge(int p){if(p>=first&&p<NPARAMS)dirty[p]=false;}
     int changed(char* out,int size) {
         for(int i=first;i<NPARAMS;++i) if(dirty[i]) {
             dirty[i]=false;

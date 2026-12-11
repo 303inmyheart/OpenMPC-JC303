@@ -8296,6 +8296,565 @@
         "Legacy: Post VCA",
         "Drive Off"
       ]
+    },
+    {
+      "key": "presetInfoBanner",
+      "name": "Preset Info Banner",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "options": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "key": "uiPreferenceStatus",
+      "name": "UI Preference",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Saved",
+        "Saving...",
+        "Not saved"
+      ]
+    },
+    {
+      "key": "patternSlot",
+      "name": "Recall Slot",
+      "min": 1,
+      "max": 16,
+      "default": 0,
+      "display": "int"
+    },
+    {
+      "key": "patternStoreTarget",
+      "name": "Store To Slot",
+      "min": 1,
+      "max": 16,
+      "default": 0,
+      "display": "int"
+    },
+    {
+      "key": "patternStore",
+      "name": "Store Current Pattern",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 350,
+      "options": [
+        "Off",
+        "Store"
+      ]
+    },
+    {
+      "key": "patternLearn",
+      "name": "MIDI Learn",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "options": [
+        "Off",
+        "Learning"
+      ]
+    },
+    {
+      "key": "patternForget",
+      "name": "Clear MIDI Assignment",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 350,
+      "options": [
+        "Off",
+        "Clear"
+      ]
+    },
+    {
+      "key": "patternMidiInfo",
+      "name": "Learned MIDI Controller",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "display": "string",
+      "live": true
+    },
+    {
+      "key": "patternBankInfo",
+      "name": "Pattern Bank Status",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "display": "string",
+      "live": true
+    },
+    {
+      "key": "patternRecall1",
+      "name": "Recall Pattern 01",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall2",
+      "name": "Recall Pattern 02",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall3",
+      "name": "Recall Pattern 03",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall4",
+      "name": "Recall Pattern 04",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall5",
+      "name": "Recall Pattern 05",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall6",
+      "name": "Recall Pattern 06",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall7",
+      "name": "Recall Pattern 07",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall8",
+      "name": "Recall Pattern 08",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall9",
+      "name": "Recall Pattern 09",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall10",
+      "name": "Recall Pattern 10",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall11",
+      "name": "Recall Pattern 11",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall12",
+      "name": "Recall Pattern 12",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall13",
+      "name": "Recall Pattern 13",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall14",
+      "name": "Recall Pattern 14",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall15",
+      "name": "Recall Pattern 15",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternRecall16",
+      "name": "Recall Pattern 16",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternView1",
+      "name": "Pattern 01 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView2",
+      "name": "Pattern 02 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView3",
+      "name": "Pattern 03 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView4",
+      "name": "Pattern 04 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView5",
+      "name": "Pattern 05 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView6",
+      "name": "Pattern 06 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView7",
+      "name": "Pattern 07 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView8",
+      "name": "Pattern 08 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView9",
+      "name": "Pattern 09 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView10",
+      "name": "Pattern 10 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView11",
+      "name": "Pattern 11 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView12",
+      "name": "Pattern 12 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView13",
+      "name": "Pattern 13 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView14",
+      "name": "Pattern 14 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView15",
+      "name": "Pattern 15 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternView16",
+      "name": "Pattern 16 Status",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Empty",
+        "Stored",
+        "Selected"
+      ]
+    },
+    {
+      "key": "patternSaveStatus",
+      "name": "Pattern Storage",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "live": true,
+      "options": [
+        "Saved",
+        "Saving...",
+        "Not saved"
+      ]
+    },
+    {
+      "key": "patternReload",
+      "name": "Recall Selected Slot",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Recall"
+      ]
+    },
+    {
+      "key": "patternLearnNext",
+      "name": "Learn Next Button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "options": [
+        "Off",
+        "Listening"
+      ]
+    },
+    {
+      "key": "patternLearnPrev",
+      "name": "Learn Previous Button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "options": [
+        "Off",
+        "Listening"
+      ]
     }
   ]
 }

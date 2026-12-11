@@ -21,6 +21,11 @@ BlendOscillator::BlendOscillator()
   pulseWidth           = 0.5;           // 50% duty cycle default
   squarePhaseShift     = 0.0;           // pulse aligned with saw
 
+  // Same logarithms as the audio-rate interpolation, evaluated once per
+  // instance. Keep the division at use time to preserve rounding exactly.
+  for(int r = 0; r < ENV_ROWS-1; ++r)
+    envLogRatio[r] = std::log(ENV_FREQ[r+1]/ENV_FREQ[r]);
+
   // somewhat redundant:
   setSampleRate(44100.0);          // sampleRate = 44100 Hz by default
   setFrequency (440.0);            // frequency = 440 Hz by default

@@ -322,6 +322,12 @@ private:
             vec[k].store_aligned(scalar_in + k * v_size);
         v_type acc[v_out_size];
         for(int i = 0; i < v_out_size; ++i) acc[i] = v_type(0);
+        // A76: group four recurrent rows to reduce loop/address overhead and expose
+        // adjacent input loads. Each accumulator still visits k in its original
+        // order; do not reassociate sums or split them into partial reductions.
+        #if defined(__aarch64__) && defined(__GNUC__)
+        #pragma GCC unroll 4
+        #endif
         for(int k = 0; k < out_size; ++k)
         {
             const v_type input(scalar_in[k]);

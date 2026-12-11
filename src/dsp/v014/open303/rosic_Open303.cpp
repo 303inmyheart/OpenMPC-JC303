@@ -11,6 +11,7 @@ Open303::Open303()
   pitchBanks[1] = pitchBanks[0];
   ampScaler        =     1.0;
   oscFreq          =   440.0;
+  logOscFreq       = log(oscFreq);
   sampleRate       = 44100.0;
   level            =   -12.0;
   levelByVel       =    12.0;
@@ -35,6 +36,7 @@ Open303::Open303()
   reverseSwellNow  =     0.0;
   slideTime        =    60.0;
   cutoff           =  1000.0;
+  log2Cutoff       = log2(cutoff);
   cutoffKnobModValue = cutoffToKnobPosition(cutoff);
   envUpFraction    =     2.0/3.0;
   normalAttack     =     3.0;
@@ -140,7 +142,7 @@ void Open303::setSampleRate(double newSampleRate)
   pitchSlewLimiter.setSampleRate((float)newSampleRate);
   cutoffSmoother.setSampleRate(         newSampleRate);
   cutoffSmoother.setRange(log2(20.0), log2(20000.0));   // smoothed in log2(Hz)
-  cutoffSmoother.setState(log2(cutoff));  // seed to current cutoff so we don't sweep up from 0
+  cutoffSmoother.setState(log2Cutoff);  // seed to current cutoff so we don't sweep up from 0
   ampDeClicker.setSampleRate(    (float)newSampleRate);
   rc1.setSampleRate(             (float)newSampleRate);
   rc2.setSampleRate(             (float)newSampleRate);
@@ -181,6 +183,7 @@ void Open303::setSampleRate(double newSampleRate)
 void Open303::setCutoff(double newCutoff)
 {
   cutoff = newCutoff;
+  log2Cutoff = log2(cutoff);
   cutoffKnobModValue = cutoffToKnobPosition(newCutoff);
   calculateEnvModScalerAndOffset(envMod);
 }
@@ -502,9 +505,10 @@ void Open303::triggerNote(int noteNumber, bool hasAccent)
   }
 
   oscFreq = noteToHz(noteNumber);
+  logOscFreq = log(oscFreq);
   // Seed the slew limiter in the log-frequency domain (it glides log(freq), see getSample), so a
   // freshly triggered note starts exactly on pitch with no glide.
-  pitchSlewLimiter.setState(log(oscFreq));
+  pitchSlewLimiter.setState(logOscFreq);
   mainEnv.trigger();
   ampEnv.noteOn(true, noteNumber, 64);
   if( lfoKeySync )
@@ -621,6 +625,7 @@ void Open303::extendReverseGroup()
 void Open303::slideToNote(int noteNumber, bool hasAccent)
 {
   oscFreq = noteToHz(noteNumber);
+  logOscFreq = log(oscFreq);
 
   noteAccented = hasAccent;
   drawRandomModValue();
@@ -657,7 +662,7 @@ void Open303::hammerToNote(int noteNumber, bool hasAccent)
 {
   // Hammer is a slide with an instant pitch change: snap the slew limiter to the new pitch
   slideToNote(noteNumber, hasAccent);
-  pitchSlewLimiter.setState(log(oscFreq));  // the slew runs on log(freq)
+  pitchSlewLimiter.setState(logOscFreq);  // the slew runs on log(freq)
   anchorReverseGlide(true);   // reverse mode: no inverse portamento either
 }
 
@@ -683,6 +688,7 @@ void Open303::releaseNote(int noteNumber)
   {
     // initiate slide back:
     oscFreq     = noteToHz(currentNote);
+    logOscFreq  = log(oscFreq);
     anchorReverseGlide(false);   // in reverse too
   }
 }

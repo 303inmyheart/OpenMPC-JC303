@@ -48,6 +48,8 @@ def prepare():
     factory_presets.generate(ROOT)
     if 'ASYNC_IDLE_FEEDBACK' not in (MPC/'wrapper/vst2_wrap.c').read_text():
         raise SystemExit('Apply patches/mpc-async-revision-cache.patch to MPC_VST; see BUILDING.md.')
+    if 'ENGINE_CC_CAPTURE' not in (MPC/'wrapper/vst2_wrap.c').read_text():
+        raise SystemExit('Apply patches/mpc-pattern-cc-capture.patch to MPC_VST; see BUILDING.md.')
     if 'ENGINE_PROGRAM_COUNT' not in (MPC/'wrapper/vst2_wrap.c').read_text():
         raise SystemExit('Apply patches/mpc-engine-program-bank.patch to MPC_VST; see BUILDING.md.')
     if not (MPC/'wrapper/audio_format.h').exists():
@@ -107,6 +109,7 @@ def skin():
     run([sys.executable, ROOT/'tools/model_overlay.py'])
     run([sys.executable, ROOT/'tools/browser_preset.py'])
     run([sys.executable, ROOT/'tools/group_mod_pages.py'])
+    run([sys.executable, ROOT/'tools/pattern_skin.py'])
     run([sys.executable, ROOT/'tools/preset_help.py'])
     run([sys.executable, ROOT/'tools/test_sequencer_skin.py'])
     folder=next((ROOT/'build/skin').glob('*/Plugin Skins/TUI.json')).parent

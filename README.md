@@ -6,13 +6,25 @@
 
 An Acid / 303-style instrument for **Gen2 MPCs (aarch64), MPC OS 3.10.1+**, based on [midilab/jc303 v0.14.0](https://github.com/midilab/jc303). Hardware testing has been performed on **MPC Live III only**.
 
-**[Download JC303 MPC 1.0.0](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.0.0)** — import the intact `JC303-MPC-1.0.0-mpc-aarch64.zip` into OpenMPC Installer.
+**[Download JC303 MPC 1.1.0](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.0)** — import the intact `JC303-MPC-1.1.0-mpc-aarch64.zip` into OpenMPC Installer.
 
 The project and installed instrument are **JC303 MPC**; the OpenMPC catalog name is **JC303**. The repository URL and plugin UID stay fixed. Version 1.0.0 changes the manufacturer and installed folder; read the tutorial below before updating.
 
-**1.0.0 adds all 18 original v0.14 factory sounds: 30 native MPC programs in total.** The manufacturer is now **303inmyheart**. Read the preset-migration notice below before updating.
+## New in 1.1.0
 
-> **Before updating to 1.0.0: preset compatibility changes.** The manufacturer changes from **midilab** to **303inmyheart**. Older personal MPC presets may be rejected until a compatible copy is made. **The installer does not convert user presets automatically.** Keep originals. [Migration instructions](PRESET-MIGRATION.md) · [Changelog](CHANGELOG.md).
+- A separate [16-slot pattern bank](PATTERN-BANK.md), with touch and Q-Link recall,
+  an independent save target, and MIDI Learn for a slot knob plus Next/Previous
+  buttons. Patterns survive sound/project changes without changing the sound.
+- Illuminated Learn buttons and reliably resetting one-shot actions.
+- A dismissible SYNTH-only info banner; the choice is remembered across presets,
+  projects and restarts. The tutorial remains available in SETUP.
+- Exact DSP caches and neural Drive optimizations, retaining quality and models.
+
+**Updating from 1.0.0 keeps the same plugin identity and preset format.** If you
+are updating from an older release, the manufacturer changed from **midilab** to
+**303inmyheart** in 1.0.0. Older personal presets may need a compatible copy;
+the installer does not convert them automatically. Keep originals and read the
+tutorial below. [Changelog](CHANGELOG.md).
 
 ## Preset tutorial — read before updating
 
@@ -23,6 +35,10 @@ save it as a new preset under a new name. The tutorial also explains how to
 convert a copy of an old `.xpl` on a computer, while keeping the original and
 sound data unchanged. **PRESET INFO** in the plugin opens the English guide.
 The tutorial and [changelog](CHANGELOG.md) are included in the installer ZIP.
+
+The banner appears only on SYNTH and can be dismissed. SETUP keeps
+**PRESET HELP / TUTORIAL** and **INFO BANNER**. Its default is On; changes are
+remembered on the device across presets, projects and restarts.
 
 ## Convert older presets
 
@@ -42,7 +58,7 @@ then copy the results to the MPC. The plugin installer does not run it for you.
 - **Independent MODS bypasses:** global master plus Circuit, Oscillator, Filter and four matrix/LFO-slot switches. New instances and **Init start with all eight switches Off**; saved settings and existing factory sounds retain their routing. Enable **MODS MASTER in SETUP**, then enable the desired page or slot.
 - **37 embedded neural drive models:** level, dry/wet, Pre/Post-VCA routing and eight-stage Disperse. Pre-VCA uses the modern engine; the legacy engine explicitly falls back to Post.
 - **Native MPC interface:** six main menu keys, Acid artwork, custom knobs, native preset browser with thirty programs and dry Init, and a Sounds-browser tile. Q-Links follow visible knobs; Drive Model is the sole selector exception. Switches and other selectors use touch. Existing MIDI CC mappings are preserved.
-- **CPU optimizations:** coalesced waveshaper requests and sequencer feedback, immutable parameter lookup and avoided inactive-filter coefficient work. No reduction in synthesis quality, oversampling or neural-model size.
+- **CPU optimizations:** coalesced requests and sequencer feedback, exact oscillator/filter caches, avoided inactive-filter work and bounded neural Drive spans. No reduction in synthesis quality, oversampling or neural-model size.
 
 ## Real MPC screenshots
 
@@ -65,23 +81,33 @@ Captured by the maintainer on MPC Live III. These show edited test sounds, not n
 ## Install or update
 
 1. Save your project and keep a backup of projects/presets before upgrading.
-2. Download the intact [1.0.0 release ZIP](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.0.0) and import it into [OpenMPC Installer](https://github.com/open-mpc/mpc-vst-plugins). Install it as an update of JC303. A separate plugin entry or uninstall is unnecessary.
+2. Download the intact [1.1.0 release ZIP](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.0) and import it into [OpenMPC Installer](https://github.com/open-mpc/mpc-vst-plugins). Install it as an update of JC303. A separate plugin entry or uninstall is unnecessary.
 3. Restart the MPC application so it loads the new library. With **Preferences → Enhancements → External Plugin Support** enabled, select **JC303 MPC**.
 
 The installer replaces the plugin's files at the existing identity. Older project states are migrated, including their enabled MODS settings. **Older plugin versions cannot read the new JC10 project state**: keep an original project copy if you need to return to 0.2.3. The ZIP includes scripts, manifests, checksums, native skin, Sounds artwork, Init and license notices. No ROMs, model downloads or runtime network connection are required.
 
 ## Validation and performance
 
-Exact 1.0.0 ARM64 binary, measured on the real Live III / OS 3.10.1, 44.1 kHz / 128 frames, one A76 core:
+Final **1.1.0** ARM64 library, measured on Live III / MPC OS 3.10.1,
+44.1 kHz / 128 frames, one Cortex-A76 core:
 
 | Benchmark | p99 block budget | Maximum | Verdict |
 |---|---:|---:|---|
-| Standard OpenMPC run | 34.4% | 37.5% | **WARN** |
-| Additional full 348-parameter stress | 33.9% | 38.2% | **WARN** |
+| Standard OpenMPC run | 27.0% | 32.9% | **WARN** |
+| Additional full-parameter stress | 25.3% | 46.3% | **WARN** |
 
-These are audio-thread times against one core's block budget, not the MPC project CPU meter. The installer records the standard run. The complete [0.7.4 report](benchmarks/1.0.0/README.md) and [optimization history](benchmarks/0.7.3/README.md) retain the original 0.7.0 stress FAIL and all intermediate results. WARN is not PASS; multiple instances and busy projects need additional testing.
+These are one audio thread's block-budget percentages, not the MPC project CPU
+meter. Start with a modest instance count and check headroom in your project;
+multi-instance capacity is unverified. The installer records the standard run.
+[Exact-binary reports, historical comparison and limits](benchmarks/1.1.0/README.md).
 
-Native ASan/UBSan/leak tests, actual ARM64 shared-object tests under QEMU, migration/MIDI/sequence/matrix/routing regressions, skin geometry and portable installer checks pass. QEMU checks are not hardware benchmarks. The preceding DSP optimization was compared against 0.7.0 on the real device: 917504 samples were bit-identical across the tested filter and parameter-edit scenarios. The 0.7.4 change adds defaults and a printed reminder. Hardware evidence and its limits are recorded in [validation and limits](docs/TESTING.md) and [tested.json](tested.json).
+Native ASan/UBSan, ARM64/QEMU, state/migration/MIDI regressions and installer
+checks are documented in [validation](docs/TESTING.md). Offline DSP comparisons
+retain bit-identical audio in the covered cases; synthesis quality, model weights
+and processing rate are unchanged. The maintainer accepted the 1.0.7 development
+candidate; 1.1.0 uses the same synthesis/UI source with updated version metadata
+and packaging. The exact 1.1.0 library was benchmarked on hardware.
+[Hardware evidence and its limits](tested.json).
 
 ## Build, roadmap and license
 

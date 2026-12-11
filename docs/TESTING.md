@@ -1,3 +1,67 @@
+# JC303 MPC 1.1.0 release validation
+
+- Exact final stripped library SHA-256:
+  `dc04f11398d7a4f65b0c5955286d67a9e1fe857a01d6891f3e9ae7557019e2ee`.
+- Final Live III / MPC OS 3.10.1 hardware benchmark: standard WARN 27.0% p99 /
+  32.9% max; full stress WARN 25.3% / 46.3%. Full reports and the retained
+  preliminary unstripped run: [benchmarks/1.1.0](../benchmarks/1.1.0/README.md).
+- Final production build, native ASan/UBSan/leak suite and complete ARM64/QEMU
+  framework/voice/state/MIDI/sequencer/modulation/37-model behaviour suites pass.
+- Version-only comparison against accepted 1.0.7: 49 scenarios and 1,802,240
+  samples per architecture are bit-identical. The earlier optimization chain
+  and 1.0.7's 37-model/reference regressions remain documented below.
+- All 618 published parameter IDs remain unchanged; 45 are appended. UID,
+  manufacturer and JC10 sound chunks are unchanged from 1.0.0.
+- Native skin geometry/LED/action regressions and 11 converter safety tests pass.
+- Standard installer clean install and repeated updates preserve both V1/V2
+  pattern banks and the disabled banner preference byte-for-byte; unrelated
+  settings remain intact. Catalog check: zero warnings using the reviewed
+  current tooling pin in release.json. Package contents match the measured
+  stripped binary and bundle the current guides and converter.
+- Maintainer reported the 1.0.7 development candidate working. 1.1.0 changes
+  version metadata and packaging, retaining its synthesis/UI source. Exact
+  1.1.0 hardware evidence is the temporary-copy benchmark; a separate installed
+  1.1.0 GUI/project smoke test and multi-instance/long-session coverage are not
+  claimed. No device plugin files, settings or services changed for the bench.
+
+The development snapshots below retain their original evidence and limitations.
+The 1.1.0 section above supersedes their then-pending release measurements.
+
+# Unreleased JC303 MPC 1.0.4 optimization candidate
+
+2026-12-03: native ASan/UBSan, full actual ARM64 VST tests under QEMU, skin,
+30 native XPL exports and 11 converter safety tests passed. Installer checks
+passed with zero catalog warnings. No formal/store benchmark was run.
+
+Actual old/new VST comparisons against 1.0.3 passed on native and ARM64/QEMU:
+
+- 49 general scenarios: 1,802,240 bit-identical samples per architecture.
+- Private reference state, synthetic 120 BPM: 524,288 bit-identical samples.
+- Modern and legacy wet-state edit traces: 131,072 samples each, covering
+  level/mix ramps, Pre/Post-VCA switching, Disperse, Overdrive modulation,
+  bypass, panic, Stop/Play and MIDI events at sample offsets 7 and 11.
+- Total: 2,588,672 old/new samples per architecture.
+
+Direct scalar/block comparisons additionally cover all 37 neural models,
+including conditioned models, varied levels and span sizes 1/7/16/31/64/127/
+128/129/257, scalar continuation, zero/wet mix, modulation, ramps, Disperse
+reactivation and pending-model exclusion. Eligibility assertions confirm the
+block path actually runs. ARM uses the prior scalar DC kernel's explicit FMA
+rounding order. The final ARM binary is byte-identical to the one used for
+passing state traces.
+
+The private preset and derived state are excluded from public artifacts.
+These checks establish audio equality for their fixtures, not a measured CPU
+benefit or exhaustive project compatibility. Model weights/size/precision and
+per-sample recurrent inference are retained, with no cross-block output queue.
+
+Installed on Live III with backup, 548 verified plugin files / 30 presets and
+an MPC application restart. Vendor, UID and unrelated registry settings remain
+unchanged. Hearing acceptance is pending. The owner keeps the physical volume
+wheel down and will be asked explicitly to hear the reference project.
+Earlier 1.0.3 was reported working. Published 1.0.0 evidence below remains tied
+to that old binary.
+
 # JC303 MPC 1.0.0 validation
 
 Target: Gen2 MPC / aarch64, MPC OS 3.10.1+. Real hardware evidence is from
@@ -46,3 +110,65 @@ Older raw benchmark reports, including intermediate FAIL results, remain
 unchanged under [benchmarks](../benchmarks/). Detailed development narratives
 and superseded manual plans remain available in Git history rather than the
 current documentation tree.
+
+## Unreleased 1.0.5 banner preference
+
+- Default On; persistence after all instances close; shared setting between
+  tracks; rapid-toggle last-value flush; corrupt-file fallback; symlink refusal.
+- Actual VST preset/program/project-chunk restoration must retain the setting;
+  the UI flag is absent from sound chunks and is not automatable.
+- Skin: SYNTH-only conditional banner/X, permanent SETUP help and toggle,
+  no Q-Link mapping changes; help row avoids existing switch/footer captions.
+- Native ASan/UBSan and actual ARM64/QEMU suites passed, including the new
+  preference and VST state checks. Standard installer first-install/default
+  and repeated-update OFF-file preservation passed; catalog: zero warnings.
+- All 618 existing parameter definitions are unchanged; UI inputs append at
+  618/619. No formal CPU benchmark was run.
+- MPC touch/project/restart acceptance remains pending.
+
+## Unreleased 1.0.6 pattern bank
+
+- Sixteen independent slots, all 64 notes and articulation flags, timing and
+  key/scale roundtrip; shared library, last-write flush and learned-map removal.
+- Empty recall leaves the pattern intact; corrupt/truncated/symlink files
+  cannot partially load or overwrite user data.
+- Actual VST: Store leaves the sound chunk intact, recall leaves sound controls
+  intact, learned CC20 overrides the generic synth binding only on its channel,
+  learning does not also recall, repeated values preserve edits, MIDI sample
+  offsets, cancel/clear and sound/project restoration.
+- Held Gate and latched Trigger continuity across independent pattern recall.
+- Skin: all sixteen touch targets match their images; only the two rotary
+  controls use Q-Links, with matching frames and no hardware focus on slot taps.
+- Five ordered patches reproduce the exact five used wrapper/generator files
+  from the pinned upstream base; no undocumented local runtime source needed.
+- Full native ASan/UBSan suite passed. Extra actual-native-VST sweeps force
+  idle feedback between length/slot rotary events and verify monotonic results
+  plus the legacy/modern length alias.
+- Full actual ARM64/QEMU suite passed. Packaging: zero catalog warnings;
+  archive excludes user bank/preferences and includes PATTERN-BANK.md.
+- Standard installer clean install and repeated-update checks preserve both
+  user files byte-for-byte and leave unrelated settings intact.
+- Hardware acceptance remains pending. No benchmark.
+
+## Unreleased 1.0.7 additions
+
+- Regression for the actual host button cache with no audio: first action,
+  delayed/debounced second high on mouse-up, OFF feedback for both, then a new
+  independent tap. Cover every visible one-shot type and representative grid
+  cells; assert transpose acts once per physical tap and zero echoes are inert.
+- Three persistent illuminated learn buttons, auto-off after learning, inactive
+  OFF echoes cannot cancel another role. Independent knob/next/prev mappings,
+  CC press/release, note press/hold/release, wrap/skip-empty, and controller notes
+  cannot play the synth. Assignments persist and move when a control is reused.
+- Version 1 pattern bank migration is read-only until an explicit modification;
+  version 2 retains all patterns and three assignments.
+- Final production build, native ASan/UBSan and full ARM64/QEMU behavioural
+  suites passed on the final source. Skin and zero-warning catalog checks passed.
+- Old/new comparisons against 1.0.6: 3,670,016 bit-identical samples on each
+  architecture, covering 49 generic scenarios, all 37 neural models and the
+  private reference plus parameter/transport/MIDI edits. The private fixture
+  uses a synthetic 120 BPM host; this is not a hardware performance benchmark.
+- Standard installer preserves both V1/V2 pattern banks and the disabled banner
+  byte-for-byte; unrelated settings stay intact. Delivered as a Desktop ZIP
+  only at the maintainer's request. Hardware hearing/UX and CPU savings remain
+  unverified for this candidate.

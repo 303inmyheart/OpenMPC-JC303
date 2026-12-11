@@ -10,6 +10,10 @@ CFG=json.loads((ROOT/'vst.json').read_text())
 SKIN=ROOT/'build/skin'/f"{CFG['vendor']} - VST - {CFG['name']}"/'Plugin Skins'
 NAME='jc303 preset compatibility help'
 BUTTON='jc303 preset help button'
+HELP='jc303 setup help button'
+DISMISS='jc303 dismiss help banner'
+SWITCH='jc303 show help banner'
+STATUS='jc303 preference save status'
 SCALE=2
 
 def canvas(w,h,colour):
@@ -28,7 +32,7 @@ def save(im,name):
 def install():
     path=SKIN/'TUI.json';doc=json.loads(path.read_text());pd=doc['pageData']
     definitions=pd['componentDefinitions']['localComponentDefinitions']
-    definitions[:]=[d for d in definitions if d['key'] not in (NAME,BUTTON)]
+    definitions[:]=[d for d in definitions if d['key'] not in (NAME,BUTTON,HELP,DISMISS,SWITCH,STATUS)]
     defs={d['key']:d['value'] for d in definitions}
     qlinks=(SKIN/'Q-Links.json').read_bytes()
 
@@ -45,14 +49,58 @@ def install():
         'backgroundData':{'version':1,'focussed':clear,'unfocussed':clear},
         'ignoreMousePresses':False,'disableCoarseDataWheel':False,
         'repeats':1,'hideQLinkBounds':True,'componentsData':[image]}})
+    def placed(kind,name,index,x,y,w,h,conditional=False):
+        c=entry(kind,name,{'version':1,'handleName':'Data'},x,y,w,h)
+        c['handle remapping']['map']=[{'key':'Data','value':f'Parameter {index}'}]
+        if conditional:c['bounds']['additionalInvalidatingHandles']=['IndexedEnabling/1/2/Parameter 618']
+        return c
+    def toggle(kind,on,off,w,h):
+        button=entry('Button','Touch switch',{'version':2,'onImage':on,'offImage':off,
+            'buttonId':1,'numButtonsInGroup':1,'handleName':'Data','gestureBehaviour':'Instant'},0,0,w,h)
+        definitions.append({'key':kind,'value':{
+            'version':4,'actions':[action('Mouse Down','Q-Link','Data',''),action('Enter Pressed','Toggle Switch','Data','')],
+            'backgroundData':{'version':1,'focussed':clear,'unfocussed':clear},
+            'ignoreMousePresses':False,'disableCoarseDataWheel':False,
+            'repeats':1,'hideQLinkBounds':True,'componentsData':[button]}})
+    im,draw=canvas(56,56,'#243023')
+    draw.line((34,34,78,78),fill='#EAF0E2',width=6)
+    draw.line((78,34,34,78),fill='#EAF0E2',width=6)
+    save(im,'jc303_preset_help_dismiss.png')
+    toggle(DISMISS,'jc303_preset_help_dismiss.png','jc303_preset_help_dismiss.png',56,56)
+    for value,colour in [('on','#C6F35B'),('off','#344331')]:
+        im,draw=canvas(250,36,colour)
+        text(draw,12,8,'INFO BANNER: '+value.upper(),18,'#152015' if value=='on' else '#EAF0E2')
+        save(im,f'jc303_banner_{value}.png')
+    toggle(SWITCH,'jc303_banner_on.png','jc303_banner_off.png',250,36)
+    im,draw=canvas(260,36,'#344331')
+    text(draw,18,8,'PRESET HELP / TUTORIAL',17)
+    save(im,'jc303_setup_help.png')
+    help_image=entry('Image','Help artwork',{'version':2,'imageType':'Regular',
+        'colour':'0','image':'jc303_setup_help.png'},0,0,260,36)
+    definitions.append({'key':HELP,'value':{
+        'version':4,'actions':[action('Mouse Down','Show Overlay','Data',NAME)],
+        'backgroundData':{'version':1,'focussed':clear,'unfocussed':clear},
+        'ignoreMousePresses':False,'disableCoarseDataWheel':False,
+        'repeats':1,'hideQLinkBounds':True,'componentsData':[help_image]}})
     for tab in pd['tabs']:
         children=defs[tab['componentName']]['componentsData']
-        children[:]=[c for c in children if c['componentData']['type']!=BUTTON]
-        button=entry(BUTTON,'Read before loading old presets',{'version':1,'handleName':'Data'},484,31,270,56)
-        # Read-only status provides a valid native overlay model. It cannot
-        # change sound settings, and the button is never assigned a Q-Link.
-        button['handle remapping']['map']=[{'key':'Data','value':'Parameter 597'}]
-        children.append(button)
+        children[:]=[c for c in children if c['componentData']['type'] not in (BUTTON,HELP,DISMISS,SWITCH,STATUS)]
+        if tab['tabName']=='SYNTH':
+            children.append(placed(BUTTON,'Read before loading old presets',597,484,31,270,56,True))
+            children.append(placed(DISMISS,'Hide preset info banner',618,766,31,56,56,True))
+        elif tab['tabName']=='SETUP':
+            children.append(placed(HELP,'Preset compatibility instructions',597,78,546,260,36))
+            children.append(placed(SWITCH,'Device-wide banner preference',618,380,546,250,36))
+            status=entry('Label','Preference save status',{'version':1,'textStyle':{
+                'version':1,'font':{'version':1,'name':'DejaVu Sans','style':'Regular','height':18},
+                'colour':'ffC6F35B','justification':'horizontallyCentred verticallyCentred','case':'Original'},
+                'type':'Value','handleName':'Data'},0,0,140,36)
+            definitions.append({'key':STATUS,'value':{
+                'version':4,'actions':[],
+                'backgroundData':{'version':1,'focussed':clear,'unfocussed':clear},
+                'ignoreMousePresses':True,'disableCoarseDataWheel':True,
+                'repeats':1,'hideQLinkBounds':True,'componentsData':[status]}})
+            children.append(placed(STATUS,'Preference save status',619,650,546,140,36))
 
     im,draw=canvas(1120,680,'#172019')
     draw.rounded_rectangle((3,3,2236,1356),radius=22,outline='#C6F35B',width=4)
@@ -101,6 +149,6 @@ def install():
     preview=backdrop.resize((1280,800),Image.Resampling.LANCZOS)
     with Image.open(SKIN/'jc303_preset_help_panel.png') as p:preview.paste(p,(80,40))
     preview.save(ROOT/'build/preview_preset_help.png')
-    print('Preset Info: touch-only header button on every page; English plain-language native overlay; Q-Links unchanged. Device dismissal test pending.')
+    print('Preset Info: SYNTH-only dismissible banner, permanent SETUP help and global preference switch; Q-Links unchanged. Device test pending.')
 
 if __name__=='__main__':install()
