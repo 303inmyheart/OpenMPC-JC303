@@ -2,7 +2,7 @@
   "name": "JC303 MPC",
   "vendor": "303inmyheart",
   "uid": "JcM3",
-  "version": 10100,
+  "version": 10101,
   "so": "jc303_mpc.so",
   "params": "params.json",
   "layout": "layout.conf",

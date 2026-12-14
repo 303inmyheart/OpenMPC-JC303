@@ -1,14 +1,14 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "id": "jc303-mpc",
   "repo": "303inmyheart/OpenMPC-JC303",
   "license": "GPL-3.0-only AND AGPL-3.0-or-later",
-  "tools_ref": "dc6e50c45fc4fc8e61cc64316e6146d9344da958",
+  "tools_ref": "1333b508dd6ee9201740ba492219c0aff7ac7ad8",
   "asset_pattern": "JC303-MPC-*-mpc-aarch64.zip",
   "requires": "Gen2 MPC (aarch64), MPC OS 3.10.1 or newer",
   "about": "JC303 MPC: v0.14 synthesis, four-slot modulation, 64-step sequencer, 16 user pattern slots with MIDI Learn, neural Drive, 30 MPC sounds and knob-focused Q-Links.",
-  "tag": "jc303-mpc-v1.1.0",
-  "tools_dir": "mpc-vst-plugins-release-tools-20261211",
+  "tag": "jc303-mpc-v1.1.1",
+  "tools_dir": "mpc-vst-plugins-release-tools-20261214",
   "retire": [
     "midilab - VST - JC303 MPC"
   ]

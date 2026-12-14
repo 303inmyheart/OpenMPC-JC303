@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.1 — 2026-12-14
+
+- Final Live III benchmark: standard **WARN 28.6% p99 / 42.2% max**;
+  full stress **WARN 25.0% / 39.0%**. Exact reports: benchmarks/1.1.1.
+- Maintainer accepted the installed build on Live III. Include the current
+  pattern tutorial, preset migration tutorial and Python converter.
+
+- Highlight the current per-slot MIDI learning target in amber, independently
+  of the last loaded pattern; clear it after learning, cancellation or restore.
+- Illuminate only the active Recall/Store/Learn Slot mode with explicit native
+  indexed visibility; inactive modes use dark artwork.
+- Consistent STORE → slot and RECALL → slot touch workflow; Store disarms after
+  success. The recall knob remains the only bank Q-Link. Existing parameter
+  identities and older direct recall/store controls remain compatible.
+- LEARN SLOT assigns an independent MIDI note or CC button to each of 16 slots.
+  Release/held-note filtering, CC debounce, duplicate-assignment movement and
+  learned-message isolation also apply to these direct recalls.
+- Recall Slot remains automatable for song control; touch Store/Learn actions
+  cannot be automated. A full MPC Arranger recording workflow is not separately validated.
+- Read existing version 1/2 banks unchanged. Direct-slot assignments use bank
+  version 3; clearing all MIDI assignments writes version 2 again. Back up your
+  bank before downgrading. Sound/project state format and synthesis are unchanged.
+
 ## 1.1.0 — 2026-12-11
 
 - Final Live III benchmark: standard WARN 27.0% p99 / 32.9% maximum; full

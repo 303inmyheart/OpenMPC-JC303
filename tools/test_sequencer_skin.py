@@ -193,15 +193,15 @@ for kind in ('jc303 dismiss help banner','jc303 show help banner'):
 
 assert tabs['PATTERNS']['fnKeyIndex']==tabs['SEQUENCE']['fnKeyIndex']
 assert tabs['PATTERNS']['fnKeySubIndex']==6
-assert set(p for p in bank('PATTERNS').values() if p>=0)=={ids['patternSlot'],ids['patternStoreTarget']}
-cells=[c for c in pages['PATTERNS'] if c['componentData']['type']=='jc303 pattern recall']
+assert set(p for p in bank('PATTERNS').values() if p>=0)=={ids['patternSlot']}
+cells=[c for c in pages['PATTERNS'] if c['componentData']['type']=='jc303 pattern slot']
 assert len(cells)==16
-assert {binding(c) for c in cells}==set(range(ids['patternRecall1'],ids['patternRecall16']+1))
+assert {binding(c) for c in cells}==set(range(ids['patternTouch1'],ids['patternTouch16']+1))
 for c in cells:
     x,y,w,h=rect(c);assert w>=120 and h>=50 and 128<=y and y+h<=274
     assert c['bounds']['acceptsHWFocus']=='No'
-assert defs['jc303 pattern recall']['hideQLinkBounds']
-print('PATTERNS: sixteen touch-only recall cells; only recall/store-target knobs use Q-Links; native bounds PASS')
+assert defs['jc303 pattern slot']['hideQLinkBounds']
+print('PATTERNS: sixteen touch-only recall cells; only recall-slot knob uses Q-Links; native bounds PASS')
 
 for key in ('patternLearn','patternLearnNext','patternLearnPrev'):
     assert not params[ids[key]].get('momentary'),'listening must persist until learned/cancelled'
@@ -213,3 +213,36 @@ for key in ('patternLearn','patternLearnNext','patternLearnPrev'):
     assert button['onImage']==key+'_on.png' and button['offImage']==key+'_off.png'
     assert definition['hideQLinkBounds'] and ids[key] not in bank('PATTERNS').values()
 print('Three illuminated learning buttons: persistent listening, native LED state, no Q-Link bindings PASS')
+
+# Symmetric touch actions never capture Q-Links or overlap the slot grid.
+modes=[c for c in pages['PATTERNS'] if any(m['key']=='Data' and m['value']==f'Parameter {ids["patternMode"]}' for m in c.get('handle remapping',{}).get('map',[]))]
+assert len(modes)==3
+seen=set()
+for c in modes:
+    d=defs[c['componentData']['type']];assert d['hideQLinkBounds'] and not d['actions']
+    assert c['bounds']['acceptsHWFocus']=='No'
+    b=next(part['componentData']['data'] for part in d['componentsData'] if part['componentData']['type']=='Button')
+    assert b['numButtonsInGroup']==3;seen.add(b['buttonId'])
+    assert b['onImage']==b['offImage']=='pattern_mode_hit.png'
+    pictures=[p for p in pages['PATTERNS'] if p['componentData']['name'].startswith(f'Pattern mode {b["buttonId"]} ')]
+    assert len(pictures)==2 and not pictures[0]['bounds']['additionalInvalidatingHandles']
+    assert pictures[1]['bounds']['additionalInvalidatingHandles']==[f'IndexedEnabling/{b["buttonId"]}/3/Parameter {ids["patternMode"]}']
+
+    x,y,w,h=rect(c);assert y>=max(rect(cell)[1]+rect(cell)[3] for cell in cells) and h>=44
+assert seen=={0,1,2}
+assert ids['patternMode'] not in bank('PATTERNS').values()
+print('Symmetric Recall/Store/Learn: touch-only grouped buttons below slots, no accidental Q-Link focus PASS')
+
+for mode in range(3):
+    enabled=[c for c in pages['PATTERNS'] if c['componentData']['name'].startswith('Pattern mode ') and f'IndexedEnabling/{mode}/3/Parameter {ids["patternMode"]}' in c['bounds']['additionalInvalidatingHandles']]
+    assert len(enabled)==1,'Exactly one mode may illuminate for each enum value'
+print('Mode artwork: explicit exclusive indexed illumination; transparent native hit button PASS')
+
+markers=[c for c in pages['PATTERNS'] if c['componentData']['name'].startswith('Learning target ')]
+assert len(markers)==16
+for slot,c in enumerate(markers,1):
+    assert c['bounds']['additionalInvalidatingHandles']==[f'IndexedEnabling/{slot}/17/Parameter {ids["patternLearningSlot"]}']
+    assert rect(c)==rect(cells[slot-1])
+    assert pages['PATTERNS'].index(c)<pages['PATTERNS'].index(cells[slot-1]),'Marker must not cover touch input'
+assert params[ids['patternLearningSlot']]['live'] and ids['patternLearningSlot'] not in bank('PATTERNS').values()
+print('Learning slot: one exclusive amber target overlay, independent of last recall, below touch hit region and no Q-Link PASS')

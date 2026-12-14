@@ -48,3 +48,11 @@ claim that every picture was captured from the final release file.
 | ![SEQUENCE / GENERATE](screenshots/generate.png) | ![DRIVE](screenshots/drive.png) |
 
 [Back to README](../README.md).
+
+## PATTERNS — 1.1.1
+
+![JC303 MPC PATTERNS, Live III](screenshots/patterns-1.1.1.png)
+
+Read-only capture on 2026-12-14 from the accepted installed 1.1.1 build. The
+1280×800 display was cropped to its 1280×628 plugin area; host track/preset
+header and navigation are omitted. No other pixel edits; PNG metadata omitted.

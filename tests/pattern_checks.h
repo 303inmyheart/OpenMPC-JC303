@@ -51,6 +51,21 @@ static void patternLibraryChecks(){
         require(a->learnButton(1,3,20,false)&&a->mapping()==0&&a->mapping(1)==405,"relearning one controller must move its role");
         require(a->forget(),"clear all learned MIDI roles");wait(a);}
     {auto a=PatternLibrary::shared(path);require(a->mapping()==0&&a->mapping(1)==0&&a->mapping(2)==0&&a->present(0),"forget preserves sounds/patterns");}
+    {
+        auto a=PatternLibrary::shared(path);
+        require(a->learnButton(3,5,10,true)&&a->learnButton(18,5,20,false),"direct slot1/16 mappings accepted");wait(a);
+    }
+    {std::ifstream input(file);std::string header;input>>header;require(header=="JC303-PATTERN-BANK-3","direct mappings need version3");}
+    {
+        auto a=PatternLibrary::shared(path);PatternData restored;uint64_t revision=0;
+        require(!a->invalid()&&a->mapping(3)==2049+5*128+10&&a->mapping(18)==1+5*128+20,"direct mappings survive full reopen");
+        require(a->recall(0,restored,revision)==1&&restored.steps[63].note==85,"V3 retains original patterns");
+        require(a->learnButton(1,5,10,true)&&a->mapping(3)==0,"duplicate moves direct assignment to NEXT");
+        require(a->learnButton(5,5,10,true)&&a->mapping(1)==0,"duplicate moves NEXT assignment to direct slot");
+        require(!a->learnButton(PatternLibrary::MappingCount,0,10,true),"reject out-of-range role");
+        require(a->forget(),"clear all19 roles");wait(a);
+    }
+    {std::ifstream input(file);std::string header;input>>header;require(header=="JC303-PATTERN-BANK-2","clearing direct mappings restores compatibleV2");}
     {std::ofstream stream(file);stream<<"JC303-PATTERN-BANK-1 0\nSLOT 1 1\ntruncated";}
     {
         auto a=PatternLibrary::shared(path);require(a->invalid()&&!a->present(0)&&a->status()==2,"malformed bank must load transactionally");
@@ -141,6 +156,56 @@ static void patternChecks(){
     require(p.fx->get(p.fx,index("patternLearn"))==1,"inactive learn button OFF echo cancelled a different role");
     p.set("patternLearn",0);p.set("patternForget",1);p.render(64);
     p.note(0x83,62,0);p.render(64); // consumes release even after Clear MIDI
+
+    // Symmetric touch actions, independent from absolute automation/MIDI recall.
+    auto touch=[&](int slot){std::string key="patternTouch"+std::to_string(slot);p.set(key.c_str(),1);p.render(64);std::this_thread::sleep_for(std::chrono::milliseconds(225));};
+    p.units("seqNote",55);const auto beforeTouchStore=chunk(p);
+    p.units("patternMode",1);touch(2);
+    require(p.fx->get(p.fx,index("patternMode"))==0,"touch Store must disarm after success");
+    require(chunk(p)==beforeTouchStore,"touch Store changed sound/current sequence");
+    p.units("seqNote",61);p.units("patternMode",0);touch(2);
+    require(p.fx->get(p.fx,index("seqNote"))==55.f/127,"Recall then slot did not restore stored sequence");
+    require(p.fx->dispatch(p.fx,26,index("patternSlot"),0,nullptr,0)==1,"absolute recall must support host automation");
+    require(p.fx->dispatch(p.fx,26,index("patternMode"),0,nullptr,0)==0&&p.fx->dispatch(p.fx,26,index("patternTouch1"),0,nullptr,0)==0,"touch Store/Learn mode must never be an automation target");
+    p.units("patternMode",2);require(p.fx->get(p.fx,index("patternLearningSlot"))==0,"learn must wait for a target");
+    touch(1);require(p.fx->get(p.fx,index("patternLearningSlot"))==1.f/16,"first learning slot marker missing");
+    touch(16);require(p.fx->get(p.fx,index("patternLearningSlot"))==1,"learning target did not move to slot16");
+    p.note(0x95,10,127);p.render(64);
+    require(p.fx->get(p.fx,index("patternLearningSlot"))==0,"successful learn left its target marker on");
+    require(p.fx->get(p.fx,index("seqNote"))==55.f/127&&p.fx->get(p.fx,index("patternMode"))==0,"slot learning must not also recall and must exit listening");
+    p.note(0x85,10,0);p.note(0x95,10,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==72.f/127,"direct note button did not recall slot16");
+    p.units("seqNote",52);p.note(0x95,10,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==52.f/127,"held direct note must not repeat");
+    p.note(0x85,10,0);p.note(0x95,10,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==72.f/127,"released direct button must rearm/reload same slot");
+    p.note(0x85,10,0);p.units("patternMode",2);touch(1);const float waveDirect=p.fx->get(p.fx,index("waveform"));
+    p.note(0xb5,20,127);p.render(64);std::this_thread::sleep_for(std::chrono::milliseconds(170));
+    p.note(0xb5,20,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==36.f/127&&p.fx->get(p.fx,index("waveform"))==waveDirect,"direct CC recall/default-CC capture isolation failed");
+    p.note(0xb5,20,0);p.render(64);require(p.fx->get(p.fx,index("seqNote"))==36.f/127,"direct CC release recalled again");
+    p.units("patternMode",2);touch(3);p.note(0x95,11,127);p.render(64);p.note(0x85,11,0);p.note(0x95,11,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==36.f/127,"empty direct slot must preserve current sequence");
+    p.note(0x85,11,0);p.units("patternSlot",16);
+    require(p.fx->get(p.fx,index("seqNote"))==72.f/127,"absolute automation affected by touch mode/empty recall");
+    {
+        Plugin a(false),b(false);a.units("engine014",1);a.units("seqTiming",1);a.units("seqLength64",1);a.units("seqNote",36);a.units("seqRest",0);a.units("seqStartMode",2);a.units("seqEnabled",1);
+        loadChunk(b,chunk(a));TimeInfo time;time.flags=(1<<9)|(1<<10);activeTime=&time;
+        a.note(0x90,60,100);b.note(0x90,60,100);require(a.render(128)==b.render(128),"direct timing reference mismatch");
+        a.note(0x95,10,127,37);auto changed=a.render(128),reference=b.render(128);activeTime=nullptr;
+        require(std::equal(changed.begin(),changed.begin()+37,reference.begin())&&changed!=reference,"direct note recall ignored MIDI sample offset");
+    }
+    p.units("patternMode",2);touch(16);p.units("patternMode",0);
+    require(p.fx->get(p.fx,index("patternLearningSlot"))==0,"cancelled learn left its target marker on");
+    p.units("patternMode",2);touch(1);const auto markerProject=chunk(p);loadChunk(p,markerProject);
+    require(p.fx->get(p.fx,index("patternLearningSlot"))==0,"project load left learning marker armed");
+    p.units("patternMode",2);touch(1);p.set("patternForget",1);p.render(64);
+    require(p.fx->get(p.fx,index("patternLearningSlot"))==0,"Clear MIDI left learning marker armed");
+    require(p.fx->dispatch(p.fx,26,index("patternLearningSlot"),0,nullptr,0)==0,"learning marker must be readonly/nonautomatable");
+    p.units("seqNote",49);p.note(0x95,12,127);p.render(64);
+    require(p.fx->get(p.fx,index("seqNote"))==49.f/127,"cancelled learn still captured input");
+    p.set("patternForget",1);p.render(64);
+    std::puts("Symmetric Store/Recall, direct slot note/CC Learn, V1/V2/V3, automation flags and sample-timed song events PASS");
 
     // Gate and latched Trigger must survive changing only the pattern.
     auto core=std::make_unique<rosic::Open303>();MpcSequence seq(*core);seq.set(seqparam::seqTiming,1);seq.set(MpcSequence::Enable,1);

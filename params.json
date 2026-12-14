@@ -8855,6 +8855,235 @@
         "Off",
         "Listening"
       ]
+    },
+    {
+      "key": "patternMode",
+      "name": "Pattern Action",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "options": [
+        "Recall",
+        "Store",
+        "Learn Slot"
+      ]
+    },
+    {
+      "key": "patternTouch1",
+      "name": "Pattern Slot 01",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch2",
+      "name": "Pattern Slot 02",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch3",
+      "name": "Pattern Slot 03",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch4",
+      "name": "Pattern Slot 04",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch5",
+      "name": "Pattern Slot 05",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch6",
+      "name": "Pattern Slot 06",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch7",
+      "name": "Pattern Slot 07",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch8",
+      "name": "Pattern Slot 08",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch9",
+      "name": "Pattern Slot 09",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch10",
+      "name": "Pattern Slot 10",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch11",
+      "name": "Pattern Slot 11",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch12",
+      "name": "Pattern Slot 12",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch13",
+      "name": "Pattern Slot 13",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch14",
+      "name": "Pattern Slot 14",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch15",
+      "name": "Pattern Slot 15",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternTouch16",
+      "name": "Pattern Slot 16",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "momentary": true,
+      "debounce_ms": 200,
+      "options": [
+        "Off",
+        "Select"
+      ]
+    },
+    {
+      "key": "patternLearningSlot",
+      "name": "MIDI Learning Slot",
+      "min": 0,
+      "max": 16,
+      "default": 0,
+      "display": "int",
+      "live": true
     }
   ]
 }

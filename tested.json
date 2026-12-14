@@ -38,5 +38,14 @@
     "date": "2026-12-11",
     "binary_sha256": "dc04f11398d7a4f65b0c5955286d67a9e1fe857a01d6891f3e9ae7557019e2ee",
     "notes": "Exact stripped release library: standard WARN 27.0% p99 / 32.9% max; full stress WARN 25.3% / 46.3%. Maintainer reported the preceding 1.0.7 candidate working; 1.1.0 changes version metadata and packaging, retaining its synthesis/UI source. Exact 1.1.0 hardware evidence is the temporary-copy benchmark, not a separately claimed installed GUI/project smoke test. Multi-instance and extended-session acceptance remain unverified."
+  },
+  {
+    "id": "jc303-mpc",
+    "version": "1.1.1",
+    "device": "MPC Live III (Gen2)",
+    "firmware": "3.10.1",
+    "date": "2026-12-14",
+    "binary_sha256": "2c907df1cfdd5731fa2b3284bf08e218e66dce6ac4eaafa9d2a6c144347f9903",
+    "notes": "Maintainer accepted the installed1.1.1 pattern workflow and learning indicators. Exact stripped release library: standardWARN 28.6% p99 / 42.2% max; full stressWARN 25.0% / 39.0%. Current PATTERNS screenshot captured read-only. Complete MPC Arranger recording, multi-instance capacity and long sessions are not separately validated."
   }
 ]

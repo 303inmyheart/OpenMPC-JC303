@@ -67,13 +67,13 @@ struct Voice {
     std::shared_ptr<PatternLibrary> patterns;
     int patternSlot=0,storeTarget=0,activePattern=-1,patternMessage=0,lastPatternStatus=-1;
     uint64_t activePatternVersion=0,lastBankRevision=UINT64_MAX;
-    int patternLearning=0; // 0 idle, 1 knob, 2 next, 3 previous
+    int patternLearning=0,patternMode=0; // 0 idle, 1 knob, 2 next, 3 previous, 4..19 direct slots
     std::array<std::bitset<128>,16> patternButtonNotes{};
-    std::array<std::chrono::steady_clock::time_point,3> buttonPressTime{};
+    std::array<std::chrono::steady_clock::time_point,PatternLibrary::MappingCount> buttonPressTime{};
     void patternChanged(){
         dirty[patternparam::Slot]=dirty[patternparam::Target]=dirty[patternparam::Learn]=true;
-        dirty[patternparam::Info]=dirty[patternparam::MidiInfo]=true;
-        dirty[patternparam::LearnNext]=dirty[patternparam::LearnPrev]=true;
+        dirty[patternparam::Info]=dirty[patternparam::MidiInfo]=dirty[patternparam::LearningSlot]=true;
+        dirty[patternparam::LearnNext]=dirty[patternparam::LearnPrev]=dirty[patternparam::Mode]=true;
         for(int i=0;i<16;++i)dirty[patternparam::ViewFirst+i]=true;
     }
     void recallPattern(int slot,bool force){
@@ -94,7 +94,7 @@ struct Voice {
         if((message[0]&0xf0)!=0xb0)return false;
         const int cc=message[1]&127,channel=message[0]&15,control=1+channel*128+cc;
         if(patternLearning&&PatternLibrary::learnable(cc))return true;
-        for(int role=0;role<3;++role)if(patterns->mapping(role)==control)return true;
+        for(int role=0;role<PatternLibrary::MappingCount;++role)if(patterns->mapping(role)==control)return true;
         return false;
     }
     bool patternMidi(const uint8_t* message){
@@ -113,47 +113,63 @@ struct Voice {
             const bool learned=role?patterns->learnButton(role,channel,key,note):patterns->learn(channel,key);
             if(note)patternButtonNotes[channel].set(key);
             if(role)buttonPressTime[role]=std::chrono::steady_clock::now();
-            patternLearning=0;patternMessage=learned?5:6;patternChanged();return true;
+            patternLearning=0;patternMode=0;patternMessage=learned?5:6;patternChanged();return true;
         }
         if(cc){
             const int control=1+channel*128+key;
             if(patterns->mapping()==control){recallPattern(velocity/8,false);return true;}
-            for(int role=1;role<=2;++role)if(patterns->mapping(role)==control){
+            for(int role=1;role<PatternLibrary::MappingCount;++role)if(patterns->mapping(role)==control){
                 if(velocity>=64){auto now=std::chrono::steady_clock::now();
-                    if(now-buttonPressTime[role]>=std::chrono::milliseconds(150)){buttonPressTime[role]=now;adjacentPattern(role==1?1:-1);}}
+                    if(now-buttonPressTime[role]>=std::chrono::milliseconds(150)){buttonPressTime[role]=now;if(role<3)adjacentPattern(role==1?1:-1);else recallPattern(role-3,true);}}
                 return true;
             }
         }
         if(note){
             const int control=2049+channel*128+key;
-            for(int role=1;role<=2;++role)if(patterns->mapping(role)==control){
-                if(press){patternButtonNotes[channel].set(key);adjacentPattern(role==1?1:-1);}
+            for(int role=1;role<PatternLibrary::MappingCount;++role)if(patterns->mapping(role)==control){
+                if(press){patternButtonNotes[channel].set(key);if(role<3)adjacentPattern(role==1?1:-1);else recallPattern(role-3,true);}
                 return true; // also consume a release received after startup/Stop
             }
         }
         return false;
     }
+    bool storePattern(int slot){
+        storeTarget=slot;const auto pattern=sequence.bankPattern();uint64_t version=0;
+        if(patterns->store(slot,pattern,&version)){
+            activePattern=slot;activePatternVersion=version;patternSlot=slot;patternMessage=3;return true;
+        }
+        patternMessage=patterns->invalid()?6:4;return false;
+    }
     void setPattern(int index,float value){
+        if(index==patternparam::Mode){patternMode=int(value);patternLearning=0;patternChanged();return;}
+        if(index>=patternparam::TouchFirst&&index<patternparam::TouchFirst+16){
+            if(value<.5f)return;
+            const int slot=index-patternparam::TouchFirst;
+            if(patternMode==1){if(storePattern(slot))patternMode=0;patternChanged();}
+            else if(patternMode==2){patternLearning=4+slot;patternChanged();}
+            else recallPattern(slot,true);
+            return;
+        }
         if(index==patternparam::Slot){if(int(value)-1!=patternSlot)recallPattern(int(value)-1,false);return;}
         if(index==patternparam::Target){storeTarget=int(value)-1;return;}
         if(index==patternparam::Learn||index==patternparam::LearnNext||index==patternparam::LearnPrev){
             const int mode=index==patternparam::Learn?1:index==patternparam::LearnNext?2:3;
             const int before=patternLearning;
-            if(value>.5f)patternLearning=mode;else if(patternLearning==mode)patternLearning=0;
+            if(value>.5f){patternLearning=mode;patternMode=0;}else if(patternLearning==mode)patternLearning=0;
             if(before!=patternLearning)patternChanged();
             return;
         }
         if(value<.5f)return;
         if(index==patternparam::Store){
-            const auto pattern=sequence.bankPattern();uint64_t version=0;
-            if(patterns->store(storeTarget,pattern,&version)){activePattern=storeTarget;activePatternVersion=version;patternSlot=storeTarget;patternMessage=3;}
-            else patternMessage=patterns->invalid()?6:4;
-        }else if(index==patternparam::Forget){patterns->forget();patternLearning=false;patternMessage=7;}
+            storePattern(storeTarget);
+        }else if(index==patternparam::Forget){patterns->forget();patternLearning=false;patternMode=0;patternMessage=7;}
         else if(index==patternparam::Reload){recallPattern(patternSlot,true);return;}
         else if(index>=patternparam::RecallFirst&&index<patternparam::RecallFirst+16){recallPattern(index-patternparam::RecallFirst,true);return;}
         patternChanged();
     }
     int patternText(int index,char* out,int size)const{
+        if(index==patternparam::LearningSlot)return std::snprintf(out,size,"%d",patternLearning>=4?patternLearning-3:0);
+        if(index==patternparam::Mode)return std::snprintf(out,size,"%d",patternMode);
         if(index==patternparam::Slot)return std::snprintf(out,size,"%d",patternSlot+1);
         if(index==patternparam::Target)return std::snprintf(out,size,"%d",storeTarget+1);
         if(index==patternparam::Learn)return std::snprintf(out,size,"%d",patternLearning==1);
@@ -161,7 +177,11 @@ struct Voice {
         if(index==patternparam::LearnPrev)return std::snprintf(out,size,"%d",patternLearning==3);
         if(index==patternparam::SaveStatus)return std::snprintf(out,size,"%d",patterns->status());
         if(index==patternparam::MidiInfo){
+            if(patternLearning>=4)return std::snprintf(out,size,"PATTERN %02d: press MIDI note or CC button; RECALL cancels",patternLearning-3);
+            if(patternMode==2)return std::snprintf(out,size,"Choose a slot, then press its MIDI button; RECALL cancels");
             if(patternLearning)return std::snprintf(out,size,patternLearning==1?"Move MIDI knob - tap LEARN KNOB to cancel":patternLearning==2?"Press NEXT MIDI button (CC or note)":"Press PREV MIDI button (CC or note)");
+            const int direct=patterns->mapping(3+patternSlot);
+            if(direct){const int v=(direct-1)%2048;return std::snprintf(out,size,"PATTERN %02d: %s %d / CH %d",patternSlot+1,direct>2048?"NOTE":"CC",v%128,v/128+1);}
             char labels[3][20]{};
             for(int role=0;role<3;++role){const int mapping=patterns->mapping(role);
                 if(!mapping)std::snprintf(labels[role],sizeof labels[role],"-");
@@ -170,6 +190,7 @@ struct Voice {
             return std::snprintf(out,size,"KNOB %s | NEXT %s | PREV %s",labels[0],labels[1],labels[2]);
         }
         if(index==patternparam::Info){
+            if(patternMode==1)return std::snprintf(out,size,"STORE: tap destination slot to save; RECALL cancels");
             if(patterns->invalid())return std::snprintf(out,size,"Bank file invalid - original kept; storage disabled");
             if(patterns->status()==2)return std::snprintf(out,size,"Could not save bank - patterns only in memory");
             static const char* messages[]{"Store patterns separately from sounds","Pattern recalled - sound unchanged","Empty slot - current pattern kept","Stored current pattern","Bank busy - please try again","MIDI learned - ready for next input","Could not save assignment","All MIDI assignments cleared"};
@@ -256,7 +277,7 @@ struct Voice {
     }
     void loadPreset(int index) {
         if(index<0 || index>=presetCount || index==preset) return;
-        patternLearning=false;activePattern=-1;patternMessage=0;patternChanged();
+        patternLearning=false;patternMode=0;activePattern=-1;patternMessage=0;patternChanged();
         if(index>=legacyPresetCount) {
             // Original factory sounds leave the user's sequence and tuning intact.
             stop();
@@ -391,7 +412,7 @@ struct Voice {
         std::string trailing;
         if (input >> trailing) return;
         if (version == "JC303-MPC-1") restored[Slide] *= 358.0f/998.0f;
-        patternLearning=false;activePattern=-1;patternMessage=0;patternChanged();
+        patternLearning=false;patternMode=0;activePattern=-1;patternMessage=0;patternChanged();
         stop();
         if(hasSequence) sequence.load(pattern); else sequence.legacyReset();
         if(stateVersion>=6)sequence.loadExtended(extended);
@@ -663,6 +684,6 @@ extern "C" int mpc_engine_changed(void* instance,char* key,int size) {
     return static_cast<Voice*>(instance)->changed(key,size);
 }
 
-extern "C" int mpc_engine_ui_only_input(const char* key) { return !std::strcmp(key,"presetInfoBanner")||!std::strcmp(key,"patternLearn")||!std::strcmp(key,"patternForget")||!std::strcmp(key,"patternStore")||!std::strcmp(key,"patternLearnNext")||!std::strcmp(key,"patternLearnPrev"); }
+extern "C" int mpc_engine_ui_only_input(const char* key) { return !std::strcmp(key,"patternMode")||!std::strncmp(key,"patternTouch",12)||!std::strcmp(key,"presetInfoBanner")||!std::strcmp(key,"patternLearn")||!std::strcmp(key,"patternForget")||!std::strcmp(key,"patternStore")||!std::strcmp(key,"patternLearnNext")||!std::strcmp(key,"patternLearnPrev"); }
 
 extern "C" int mpc_engine_owns_cc(void* instance,const uint8_t* message){return static_cast<Voice*>(instance)->ownsCc(message);}

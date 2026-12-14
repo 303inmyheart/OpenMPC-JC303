@@ -1,7 +1,20 @@
 # JC303 MPC and MPC porting roadmap
 
-Status: 2026-12-11. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
+Status: 2026-12-14. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
 Hardware testing has been performed on MPC Live III only.
+
+## Release 1.1.1 — issue #2 follow-up
+
+- Implemented matching STORE → slot / RECALL → slot, individual MIDI slot Learn,
+  exclusive mode illumination and an amber learning-target marker.
+- All 663 previous descriptors, sound format, UID, optimizations and existing
+  pattern banks retained. Direct mappings use bank format 3; CLEAR MIDI restores2.
+- Native/ARM, skin, installer and converter checks pass. Maintainer accepted
+  the installed build on Live III. StandardWARN 28.6% / 42.2%;
+  stress WARN 25.0% / 39.0%. See benchmarks/1.1.1.
+- A full MPC Arranger recording workflow remains a focused follow-up test.
+- Next port: LSP Spectrum Analyzer, then the separate Geonkick analyzer/banner/
+  optimization milestone, then Fire. Original Geonkick waveform stays retained.
 
 ## Release 1.1.0
 
@@ -198,8 +211,7 @@ Geonkick MPC1.0.1 is published. Curve points remain touch-only, without Q-Links.
 1. **LSP Spectrum Analyzer MPC** — next new port after the current JC303 work;
    licence, dependency, ARM64 performance and MPC UI feasibility review first.
    Upstream: https://github.com/lsp-plugins/lsp-plugins-spectrum-analyzer
-2. **Geonkick MPC follow-up** — immediately after LSP: analyzer, sharper waveform/
-   envelope curves using the existing Fire/LSP work, an optional dismissible
+2. **Geonkick MPC follow-up** — immediately after LSP: analyzer using the existing Fire/LSP work, an optional dismissible
    banner like JC303 and additional CPU/UI optimization. Retain all peaks,
    layer binding, touch-only point editing and background/audio architecture.
 3. **Fire MPC** — resume after Geonkick. Modulation 0.0.23 is installed but awaits
@@ -227,3 +239,8 @@ Geonkick MPC1.0.1 is published. Curve points remain touch-only, without Q-Links.
 - Development installation and hardware acceptance are separate from a public release.
 - The v0.14 port combines GPLv3 and file-specific AGPLv3 parts; existing MIT/BSD
   notices remain. See docs/LICENSES.md and src/VENDORED.md in the matching source.
+
+2026-12-13: Geonkick waveform trial rolled back completely at the maintainer’s
+request. Original1.0.1 renderer retained; no further waveform rewrite planned.
+LSP is next, then the separate Geonkick analyzer/banner/optimization milestone,
+followed by Fire.

@@ -2,7 +2,7 @@
 """Run the actual ARM64 .so in QEMU: load/link/ABI and behavioural checks, NOT a CPU benchmark.
 Requires aarch64 build and qemu-aarch64 (on PATH or .tools/qemu/usr/bin).
 """
-import shutil
+import shutil,tempfile
 import os
 import hashlib
 import json
@@ -39,13 +39,18 @@ for source,name in [(framework_test.source(build,dest),'host_test'),(build.ROOT/
         extras=[dest/'load_plugin.o']
     binary=dest/name
     build.run([cxx,*common,obj,*extras,'-static-libstdc++','-static-libgcc','-ldl','-lpthread','-lm','-o',binary])
-    build.run([qemu,'-L',sysroot,binary,dest/build.CFG['so']])
+    # Preserve the actual library bytes but isolate its persisted user bank.
+    with tempfile.TemporaryDirectory(prefix='isolated-',dir=dest) as scratch:
+        library=build.Path(scratch)/build.CFG['so'];shutil.copy2(dest/build.CFG['so'],library)
+        build.run([qemu,'-L',sysroot,binary,library])
 
 (dest/'tested.json').write_text(json.dumps({
     'sha256': hashlib.sha256((dest/build.CFG['so']).read_bytes()).hexdigest(),
     'tests': ['framework host', 'reference voice', 'state and MIDI', '54 filter/LFO combinations',
               'all visible one-shot actions: idle host-cache release after debounced high-up pulses and repeated independent actions',
-              'three independent MIDI Learn roles: knob/next/previous, CC and note buttons, no synth notes, wrap/skip-empty and version1/version2 bank persistence',
+              'knob/next/previous plus16 direct-slot MIDI roles, V1/V2/V3 persistence and duplicate movement',
+              'symmetric Store/Recall, nonautomatable Store/Learn touch actions, automatable absolute slot selection and sample-timed direct MIDI recalls',
+              'exclusive readonly learning target: select/move/learn/cancel/project-restore/Clear, no Q-Link',
               '16-slot independent pattern library, all64 data persistence, MIDI Learn priority/channel/sample offsets/repeats/clear, sound isolation, Gate/Trigger and forced-idle Q-Link sweep',
               'global UI preference default/persistence/shared instances/rapid toggles/corrupt file/symlink refusal and sound chunk isolation',
               'stepped Q-Link host/touch synchronisation with host echoes',

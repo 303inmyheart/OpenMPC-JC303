@@ -52,7 +52,7 @@ bool PatternLibrary::assign(int role,int value){
     if(loadError||mapGuard.test_and_set(std::memory_order_acquire))return false;
     bool changed=midiMap[role].exchange(value)!=value;
     // One physical control owns one role; relearning it moves the assignment.
-    for(int i=0;i<3;++i)if(i!=role&&midiMap[i].load()==value){midiMap[i]=0;changed=true;}
+    for(int i=0;i<MappingCount;++i)if(i!=role&&midiMap[i].load()==value){midiMap[i]=0;changed=true;}
     mapGuard.clear(std::memory_order_release);
     if(changed){++generation;wake.notify_one();}return true;
 }
@@ -61,7 +61,7 @@ bool PatternLibrary::learn(int channel,int cc){
     return assign(0,1+channel*128+cc);
 }
 bool PatternLibrary::learnButton(int role,int channel,int key,bool note){
-    if(role<1||role>2||channel<0||channel>15||key<0||key>127||(!note&&!learnable(key)))return false;
+    if(role<1||role>=MappingCount||channel<0||channel>15||key<0||key>127||(!note&&!learnable(key)))return false;
     return assign(role,1+channel*128+key+(note?2048:0));
 }
 bool PatternLibrary::forget(){
@@ -92,11 +92,11 @@ void PatternLibrary::readFile(){
     struct stat st{};if(fstat(fd,&st)!=0||!S_ISREG(st.st_mode)||st.st_size<0||st.st_size>262144){close(fd);loadError=true;return;}
     std::string text(st.st_size,'\0');size_t position=0;
     while(position<text.size()){ssize_t n=read(fd,text.data()+position,text.size()-position);if(n<=0)break;position+=n;}close(fd);
-    std::istringstream in(text);std::string tag;std::array<int,3> mappings{};
+    std::istringstream in(text);std::string tag;std::array<int,MappingCount> mappings{};
     std::array<PatternData,Count> patterns{};std::array<bool,Count> valid{};
-    bool ok=position==text.size()&&bool(in>>tag)&&((tag=="JC303-PATTERN-BANK-1")||(tag=="JC303-PATTERN-BANK-2"));
-    const bool version2=tag=="JC303-PATTERN-BANK-2";
-    for(int role=0;ok&&role<(version2?3:1);++role){
+    bool ok=position==text.size()&&bool(in>>tag)&&((tag=="JC303-PATTERN-BANK-1")||(tag=="JC303-PATTERN-BANK-2")||(tag=="JC303-PATTERN-BANK-3"));
+    const int mapCount=tag=="JC303-PATTERN-BANK-3"?MappingCount:tag=="JC303-PATTERN-BANK-2"?3:1;
+    for(int role=0;ok&&role<mapCount;++role){
         int& mapping=mappings[role];ok=bool(in>>mapping)&&mapping>=0&&mapping<=(role?4096:2048);
         if(ok&&mapping&&mapping<=2048)ok=learnable((mapping-1)%128);
         for(int other=0;ok&&other<role;++other)if(mapping&&mapping==mappings[other])ok=false;
@@ -105,12 +105,14 @@ void PatternLibrary::readFile(){
         if(ok){valid[i]=present;if(present)ok=parsePattern(in,patterns[i]);}}
     std::string trailing;if(ok&&(in>>trailing))ok=false;
     if(!ok){loadError=true;return;}
-    for(int i=0;i<3;++i)midiMap[i]=mappings[i];
+    for(int i=0;i<MappingCount;++i)midiMap[i]=mappings[i];
     for(int i=0;i<Count;++i){slots[i].pattern=patterns[i];slots[i].valid=valid[i];slots[i].revision=valid[i]?1:0;}
 }
-bool PatternLibrary::writeFile(const std::array<PatternData,Count>& patterns,const std::array<bool,Count>& valid,const std::array<int,3>& mappings)const{
+bool PatternLibrary::writeFile(const std::array<PatternData,Count>& patterns,const std::array<bool,Count>& valid,const std::array<int,MappingCount>& mappings)const{
     if(directory.empty()||loadError)return false;
-    std::ostringstream stream;stream<<std::setprecision(9)<<"JC303-PATTERN-BANK-2 "<<mappings[0]<<' '<<mappings[1]<<' '<<mappings[2]<<'\n';
+    bool direct=false;for(int role=3;role<MappingCount;++role)direct|=mappings[role]!=0;
+    std::ostringstream stream;stream<<std::setprecision(9)<<(direct?"JC303-PATTERN-BANK-3":"JC303-PATTERN-BANK-2");
+    for(int role=0;role<(direct?MappingCount:3);++role)stream<<' '<<mappings[role];stream<<'\n';
     for(int i=0;i<Count;++i){stream<<"SLOT "<<i+1<<' '<<valid[i]<<'\n';if(valid[i])savePattern(stream,patterns[i]);}
     const std::string text=stream.str(),target=directory+"/"+filename;
     struct stat st{};if(lstat(target.c_str(),&st)==0&&!S_ISREG(st.st_mode))return false;
@@ -127,7 +129,12 @@ void PatternLibrary::run(){
         if(current!=attempted){
             std::array<PatternData,Count> patterns{};std::array<bool,Count> valid{};bool busy=false;
             for(int i=0;i<Count;++i){uint64_t version;int r=recall(i,patterns[i],version);if(r<0){busy=true;break;}valid[i]=r==1;}
-            if(!busy){if(writeFile(patterns,valid,{midiMap[0].load(),midiMap[1].load(),midiMap[2].load()}))saved=current;else failed=current;attempted=current;continue;}
+            std::array<int,MappingCount> mappings{};
+            if(!busy){
+                if(mapGuard.test_and_set(std::memory_order_acquire))busy=true;
+                else {for(int i=0;i<MappingCount;++i)mappings[i]=midiMap[i].load();mapGuard.clear(std::memory_order_release);}
+            }
+            if(!busy){if(writeFile(patterns,valid,mappings))saved=current;else failed=current;attempted=current;continue;}
         }
         if(stop.load()&&current==attempted)break;
         std::unique_lock lock(mutex);

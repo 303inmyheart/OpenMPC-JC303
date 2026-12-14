@@ -33,8 +33,8 @@ must not repeat them. CI checks the five generated runtime files against
 Release templates/checks are pinned separately to the current catalog revision:
 
 ```sh
-git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261211
-git -C ../mpc-vst-plugins-release-tools-20261211 checkout dc6e50c45fc4fc8e61cc64316e6146d9344da958
+git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261214
+git -C ../mpc-vst-plugins-release-tools-20261214 checkout 1333b508dd6ee9201740ba492219c0aff7ac7ad8
 ```
 
 This keeps the tested wrapper patch/base stable while using current catalog

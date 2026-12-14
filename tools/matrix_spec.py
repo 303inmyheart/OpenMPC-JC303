@@ -50,6 +50,9 @@ def generate():
     add('patternReload','Recall Selected Slot',0,1,0,['Off','Recall'],momentary=True,debounce_ms=200)
     add('patternLearnNext','Learn Next Button',0,1,0,['Off','Listening'])
     add('patternLearnPrev','Learn Previous Button',0,1,0,['Off','Listening'])
+    add('patternMode','Pattern Action',0,2,0,['Recall','Store','Learn Slot'])
+    for i in range(1,17):add(f'patternTouch{i}',f'Pattern Slot {i:02}',0,1,0,['Off','Select'],momentary=True,debounce_ms=200)
+    add('patternLearningSlot','MIDI Learning Slot',0,16,0,display='int',live=True)
     path.write_text(json.dumps(data,indent=2)+'\n')
     (ROOT/'params.lock').write_text('\n'.join(p['key'] for p in params)+'\n')
     lines=['#pragma once','namespace matrixparam {',f'constexpr int First={first}, Count=9, End={first+12};']

@@ -1,3 +1,30 @@
+# JC303 MPC 1.1.1 release validation
+
+- Native ASan/UBSan and full actual ARM64/QEMU suites pass. Tests run with fresh
+  module directories so persisted fixture banks cannot leak between runs.
+- All 663 published 1.1.0 parameter descriptors are unchanged. Append 17 UI-only
+  inputs and one readonly learning-target indicator. Recall Slot remains
+  automatable; Store/Learn touch actions cannot be automated.
+- New tests cover symmetric Store/Recall, Store disarming, individual note/CC
+  slot assignments, cancellation, release/held-note filtering, CC isolation,
+  empty slots, shared assignment movement, V1/V2/V3 persistence and sample-offset
+  recall against a second actual VST. The learning marker selects/moves/clears
+  on learning, cancellation, project restore and CLEAR MIDI.
+- Existing sound/state/sequencer/modulation and all 37 Drive-model regressions pass.
+  Native skin checks cover exclusive mode lights, learning overlays below touch
+  hits, and the single Recall knob's Q-Link frame.
+- Standard installer clean/repeated tests retain V1/V2/V3 banks and OFF banner
+  preferences byte-for-byte; converter safety checks pass. Catalog:0 warnings.
+- The maintainer accepted the installed 1.1.1 build on Live III and supplied a
+  current PATTERNS view through the authorized read-only screen capture. The
+  publication crop excludes the host header. No other devices are claimed.
+- Exact final stripped binary `2c907df1cfdd5731fa2b3284bf08e218e66dce6ac4eaafa9d2a6c144347f9903`: standard WARN 28.6% p99 /
+  42.2% maximum; full stress WARN 25.0% / 39.0%.
+  [Reports and limits](../benchmarks/1.1.1/README.md). Historical results stay intact.
+- A complete MPC Arranger automation-recording workflow, multi-instance headroom
+  and extended-session acceptance are not separately validated. Host automation
+  flags and actual MIDI sample offsets are tested through the real VST wrapper.
+
 # JC303 MPC 1.1.0 release validation
 
 - Exact final stripped library SHA-256:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and test the native voice + actual VST2 wrapper under ASan/UBSan."""
 import os
+import shutil,tempfile
 from pathlib import Path
 import build
 import framework_test
@@ -17,4 +18,8 @@ for source,name in [(framework_test.source(build,dest),'host_test'),(build.ROOT/
                *common,'-Isrc','-c',source,'-o',obj])
     binary=dest/name
     build.run(['g++',*common,obj,*objects,'-lpthread','-ldl','-lm','-o',binary])
-    build.run([binary])
+    # Each executable resolves its module directory for persistent preferences.
+    # Run a copy in a fresh directory, so a previous suite cannot seed bank slots.
+    with tempfile.TemporaryDirectory(prefix='isolated-',dir=dest) as scratch:
+        isolated=Path(scratch)/name;shutil.copy2(binary,isolated)
+        build.run([isolated])

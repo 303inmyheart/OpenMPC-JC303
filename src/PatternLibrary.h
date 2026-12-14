@@ -11,7 +11,7 @@
 // nonblocking try-lock; text parsing and disk access belong to the I/O worker.
 class PatternLibrary {
 public:
-    static constexpr int Count=16;
+    static constexpr int Count=16, MappingCount=3+Count;
     static std::shared_ptr<PatternLibrary> shared(const char* directory);
     explicit PatternLibrary(std::string directory);
     ~PatternLibrary();
@@ -23,7 +23,7 @@ public:
     uint64_t revision()const{return generation.load();}
     int status()const; // 0 saved, 1 saving, 2 save/load error
     bool invalid()const{return loadError;}
-    int mapping(int role=0)const{return midiMap[role].load();} // 0 knob, 1 next, 2 previous; +2048 means a note button
+    int mapping(int role=0)const{return midiMap[role].load();} // 0 knob, 1 next, 2 previous, 3..18 direct slots; +2048 means note
     bool learn(int channel,int cc);
     bool learnButton(int role,int channel,int key,bool note);
     bool forget();
@@ -38,7 +38,7 @@ private:
     std::array<Slot,Count> slots;
     std::string directory;
     bool loadError=false;
-    std::array<std::atomic<int>,3> midiMap{};
+    std::array<std::atomic<int>,MappingCount> midiMap{};
     std::atomic_flag mapGuard=ATOMIC_FLAG_INIT;
     bool assign(int role,int value);
     std::atomic<uint64_t> generation{0},saved{0},failed{UINT64_MAX};
@@ -47,6 +47,6 @@ private:
     std::condition_variable wake;
     std::thread worker;
     void run();
-    bool writeFile(const std::array<PatternData,Count>& patterns,const std::array<bool,Count>& valid,const std::array<int,3>& mappings)const;
+    bool writeFile(const std::array<PatternData,Count>& patterns,const std::array<bool,Count>& valid,const std::array<int,MappingCount>& mappings)const;
     void readFile();
 };
