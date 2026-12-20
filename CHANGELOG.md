@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.2 — 2026-12-20
+
+- Fix slow Q-Link direction changes sticking in the 37-model Drive selector
+  (issue #3). Recognize rebased relative hardware ticks while preserving
+  absolute sweeps, direct touch selection and exact automation.
+- Add native and ARM64 regression coverage for repeated reversals, endpoints,
+  absolute sweeps and host feedback echoes.
+- Final Live III benchmark: standard **WARN 27.9% p99 / 38.8% max**;
+  full stress **WARN 26.5% / 38.0%**. Exact reports: benchmarks/1.1.2.
+- Update OpenMPC installer templates and validator to the reviewed 2026-12-20
+  tooling. Retain the preset migration tutorial and Python converter.
+
 ## 1.1.1 — 2026-12-14
 
 - Final Live III benchmark: standard **WARN 28.6% p99 / 42.2% max**;

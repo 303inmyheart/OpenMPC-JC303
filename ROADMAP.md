@@ -1,7 +1,18 @@
 # JC303 MPC and MPC porting roadmap
 
-Status: 2026-12-14. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
+Status: 2026-12-20. Target: Gen2 MPCs (aarch64), MPC OS 3.10.1+.
 Hardware testing has been performed on MPC Live III only.
+
+## Release 1.1.2 — issue #3
+
+- Correct relative Q-Link direction changes in the 37-model Drive list.
+- Native ASan/UBSan and actual ARM64/QEMU suites pass: repeated slow reversals,
+  speed changes, endpoints, exact touch/automation, absolute sweeps and host echoes.
+- Test build installed on Live III; maintainer hardware acceptance is pending.
+- Final Live III benchmark: standard WARN 27.9% / 38.8%;
+  full stress WARN 26.5% / 38.0%. See benchmarks/1.1.2.
+- Installed on Live III; a separate manual selector retest was not reported.
+- Resume LSP Spectrum Analyzer after this fix is accepted.
 
 ## Release 1.1.1 — issue #2 follow-up
 

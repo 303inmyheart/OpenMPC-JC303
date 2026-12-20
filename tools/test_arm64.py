@@ -54,6 +54,7 @@ for source,name in [(framework_test.source(build,dest),'host_test'),(build.ROOT/
               '16-slot independent pattern library, all64 data persistence, MIDI Learn priority/channel/sample offsets/repeats/clear, sound isolation, Gate/Trigger and forced-idle Q-Link sweep',
               'global UI preference default/persistence/shared instances/rapid toggles/corrupt file/symlink refusal and sound chunk isolation',
               'stepped Q-Link host/touch synchronisation with host echoes',
+              'Drive37 slow relative ticks/reversals/endpoints, absolute sweeps, exact selections and held positions with no/immediate/delayed host echoes',
               'six-waveform rotary sweeps and one-second slide migration',
               'legacy sequencer exact audio/migration, 64-step grid/pages, generator length, swing/fractional gates, CPU timing oracle, scaled host clock, step articulation DSP, JC10 state and 12-key/19-scale interval oracle',
               'Pre/Post-VCA nonlinear location oracle, Disperse independent allpass/energy/zero-bypass oracle and JC10/JC9 migration',

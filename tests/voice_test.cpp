@@ -351,9 +351,10 @@ void slideRangeMigration() {
 #include "ui_preferences_checks.h"
 #include "pattern_checks.h"
 #include "action_checks.h"
+#include "option_input_checks.h"
 int main() {
     std::setvbuf(stdout,nullptr,_IOLBF,0);
-    try { actionChecks(); patternChecks(); uiPreferencesChecks(); referenceTest(); statesAndMidi(); modulationStress(); hostUiSync(); waveformSweep(); slideRangeMigration(); sequenceChecks(); driveChecks(); driveBlockChecks(); modernChecks(); sequence64Checks(); scaleChecks(); playbackUiChecks(); matrixChecks(); runModeChecks(); modPageChecks(); driveFxChecks(); factoryChecks(); }
+    try { optionInputChecks(); actionChecks(); patternChecks(); uiPreferencesChecks(); referenceTest(); statesAndMidi(); modulationStress(); hostUiSync(); waveformSweep(); slideRangeMigration(); sequenceChecks(); driveChecks(); driveBlockChecks(); modernChecks(); sequence64Checks(); scaleChecks(); playbackUiChecks(); matrixChecks(); runModeChecks(); modPageChecks(); driveFxChecks(); factoryChecks(); }
     catch(const std::exception& e) { std::fprintf(stderr,"FAIL: %s\n",e.what()); return 1; }
     std::puts("JC303 behavioural tests PASSED");
     return 0;

@@ -1,0 +1,13 @@
+plugin jc303_mpc.so: instrument, 681 params, open 3.3 ms; block 128 @ 44100 Hz = 2902 us budget
+  305 one-shot trigger(s) excluded from the sweep, fired in their own stage
+stage               mean%     p99%     max%  threads%    peak
+idle                  0.1      0.2      0.5       0.0    0.00
+1 voices              1.7      1.7      3.2       0.0    0.32
+4 voices              1.8      1.9      2.0       0.0    0.31
+8 voices              1.8      1.9      2.0       0.0    0.29
+16 voices             1.8      1.9      2.2       0.0    0.30
+q-link sweep          4.9     27.9     38.8       3.1    0.95
+release tail          1.2      1.3      1.5       0.1    3.58
+trigger fire          1.2      1.4      1.5       0.0    2.93
+worst p99 27.9%, worst block 38.8%, background threads up to 3.1% of a core, trigger max 1.5% of a block -> WARN
+{"plugin":"jc303_mpc.so","instrument":1,"open_ms":3.3,"p99_pct":27.9,"max_pct":38.8,"threads_pct":3.1,"verdict":"WARN","triggers":305,"trigger_max_pct":1.5,"binary_sha256":"03add062b26978e843ece20ed4cd6f0dfdbbd539ef71bf1b7b70b9ce0512c4b9","device":"MPC Live III","os_version":"3.10.1 (maintainer reported)","tool_ref":"51c0ded4a65a010f47c43abe3e55650e19ef1fe0","version":"1.1.2","arguments":"-s 10 -v 1,4,8,16 -j","affinity":"Cortex-A76 core 4","priority":"SCHED_OTHER, nice 19","cpu_governor":"performance","cpu_frequency_khz":2400000,"mpc_state":"maintainer confirmed new empty project; zero VST2 plugin mappings verified; application kept running","bench_source_sha256":"6a839caaf0482f401c32838123adf1405b248f096d4d210179d7b47df693bca5","host_wrapper":"affinity and nice only; official benchmark stages/timing/thresholds unchanged","wall_seconds":2.062,"date_utc":"2026-12-20T05:06:32Z"}

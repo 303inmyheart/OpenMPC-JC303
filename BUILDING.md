@@ -17,9 +17,10 @@ git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-async-revision-cache.patch"
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-engine-program-bank.patch"
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-pattern-cc-capture.patch"
 git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-local-runtime.patch"
+git -C ../mpc-vst-plugins apply "$PWD/patches/mpc-enum-relative-ticks.patch"
 ```
 
-Use that commit and apply the five included patches once, in that order, to a clean checkout. The
+Use that commit and apply the six included patches once, in that order, to a clean checkout. The
 first patch supplies the float engine ABI, stepped Q-Link feedback and host loop
 metadata this port expects. It includes the new audio_format.h file. The second
 patch supplies the async UI path and opt-in ASYNC_IDLE_NOTIFY: stopped-input
@@ -27,14 +28,16 @@ feedback and momentary spring-back run without requiring audio blocks. Revision
 cache updates and atomic pending flags prevent stale or duplicate delivery.
 Native test hosts allow async callbacks to drain; callback counters are atomic.
 The fifth patch contains only the remaining changes after the first four; it
-must not repeat them. CI checks the five generated runtime files against
+must not repeat them. The sixth patch fixes slow relative Q-Link reversals in long option lists,
+opted in by `ENUM_RELATIVE_TICKS`; absolute sweeps and exact selections retain
+their original handling. CI checks the five generated runtime files against
 `patches/mpc-runtime.SHA256` before compiling, matching the locally tested source.
 
 Release templates/checks are pinned separately to the current catalog revision:
 
 ```sh
-git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261214
-git -C ../mpc-vst-plugins-release-tools-20261214 checkout 1333b508dd6ee9201740ba492219c0aff7ac7ad8
+git clone https://github.com/open-mpc/mpc-vst-plugins.git ../mpc-vst-plugins-release-tools-20261220
+git -C ../mpc-vst-plugins-release-tools-20261220 checkout 51c0ded4a65a010f47c43abe3e55650e19ef1fe0
 ```
 
 This keeps the tested wrapper patch/base stable while using current catalog

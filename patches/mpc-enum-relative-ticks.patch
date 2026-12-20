@@ -1,0 +1,49 @@
+--- a/wrapper/vst2_wrap.c
++++ b/wrapper/vst2_wrap.c
+@@ -136,6 +136,9 @@
+     int stepped_echo_pending[NPARAMS]; /* accepted stepped values awaiting an optional host echo */
+     float stepped_echo_value[NPARAMS];
+     float last_pos[NPARAMS]; /* stepped params: the last position the host asked for, in steps (-1 = none yet) */
++#if defined(ENUM_RELATIVE_TICKS) && ENUM_RELATIVE_TICKS
++    float enum_delta[NPARAMS]; /* preceding raw option write minus its accepted starting value */
++#endif
+     float qacc[NPARAMS];     /* qlink_ticks: turn events counted toward the next step (see setParameter) */
+     signed char last_on[NPARAMS];  /* last "<key>_on" value told to the host, +1 (0 = unknown, -1 = the engine has no such key) */
+     unsigned last_text[NPARAMS];   /* hash of a text readout's last value (see housekeeping) */
+@@ -444,6 +447,36 @@
+          * wheel then takes qlink_ticks clicks per option too: opt in only where that is wanted. */
+         float pos = clamp01(n) * (p->nopts - 1), cur = get_norm(w, i) * (p->nopts - 1), idx;
+         nudge = fabsf(pos - roundf(pos)) > 0.001f;
++#if defined(ENUM_RELATIVE_TICKS) && ENUM_RELATIVE_TICKS
++        /* MPC relative ticks are 1/128 or 1/100 of the normalized range.
++         * In a long list, reversing a tick can still put pos ABOVE last_pos:
++         * 18.281 -> accepted 19 -> reverse request 18.719. settle() mistakes
++         * that for an increasing absolute drag and then sticks on repeats.
++         * Recognize hardware tick sizes only after the preceding
++         * fractional input actually advanced to the next option. Absolute
++         * sweeps, repeated absolute positions, exact selections and opted-in
++         * multi-tick selectors retain their existing handling. Host echoes
++         * already bypass this path, preserving the original input history. */
++        float delta = (pos - cur) / (p->nopts - 1);
++        float previous = fabsf(w->enum_delta[i]);
++        float previous_base = w->last_pos[i] - w->enum_delta[i] * (p->nopts - 1);
++        /* The preceding tick may have been accelerated, or used the other
++         * hardware quantum. Changing speed before reversing must not stick. */
++        int previous_tick = previous > 1e-6f && previous <= 0.125001f &&
++            (fabsf(previous - roundf(previous * 128) / 128) < 1e-6f ||
++             fabsf(previous - roundf(previous * 100) / 100) < 1e-6f);
++        int relative_tick = !absolute_set && p->qlink_ticks <= 1 && nudge &&
++            fabsf(pos - cur) < 0.5f && w->last_pos[i] >= 0 &&
++            fabsf(previous_base - cur) > 0.5f && previous_tick &&
++            (fabsf(fabsf(delta) - 1.0f/128) < 1e-6f ||
++             fabsf(fabsf(delta) - 0.01f) < 1e-6f);
++        w->enum_delta[i] = nudge && !absolute_set ? delta : 0;
++        if (relative_tick) {
++            w->qacc[i] = 0;
++            w->last_pos[i] = pos;
++            idx = roundf(cur) + (delta > 0 ? 1 : -1);
++        } else
++#endif
+         if (p->qlink_ticks > 1 && nudge && fabsf(pos - cur) < 0.5f) {
+             float d = pos - cur;
+             w->last_pos[i] = pos;

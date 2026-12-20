@@ -6,9 +6,15 @@
 
 An Acid / 303-style instrument for **Gen2 MPCs (aarch64), MPC OS 3.10.1+**, based on [midilab/jc303 v0.14.0](https://github.com/midilab/jc303). Hardware testing has been performed on **MPC Live III only**.
 
-**[Download JC303 MPC 1.1.1](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.1)** — import the intact `JC303-MPC-1.1.1-mpc-aarch64.zip` into OpenMPC Installer.
+**[Download JC303 MPC 1.1.2](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.2)** — import the intact `JC303-MPC-1.1.2-mpc-aarch64.zip` into OpenMPC Installer.
 
 The project and installed instrument are **JC303 MPC**; the OpenMPC catalog name is **JC303**. The repository URL and plugin UID stay fixed. Version 1.0.0 changes the manufacturer and installed folder; read the tutorial below before updating.
+
+## New in 1.1.2
+
+Fix slow Q-Link direction changes in the Drive model selector: small reverse
+turns select the previous model immediately instead of sticking and then jumping.
+Touch selection, absolute sweeps and exact automation remain supported.
 
 ## New in 1.1.1
 
@@ -98,32 +104,31 @@ Captured by the maintainer on MPC Live III. These show edited test sounds, not n
 ## Install or update
 
 1. Save your project and keep a backup of projects/presets before upgrading.
-2. Download the intact [1.1.1 release ZIP](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.1) and import it into [OpenMPC Installer](https://github.com/open-mpc/mpc-vst-plugins). Install it as an update of JC303. A separate plugin entry or uninstall is unnecessary.
+2. Download the intact [1.1.2 release ZIP](https://github.com/303inmyheart/OpenMPC-JC303/releases/tag/jc303-mpc-v1.1.2) and import it into [OpenMPC Installer](https://github.com/open-mpc/mpc-vst-plugins). Install it as an update of JC303. A separate plugin entry or uninstall is unnecessary.
 3. Restart the MPC application so it loads the new library. With **Preferences → Enhancements → External Plugin Support** enabled, select **JC303 MPC**.
 
 The installer replaces the plugin's files at the existing identity. Older project states are migrated, including their enabled MODS settings. **Older plugin versions cannot read the new JC10 project state**: keep an original project copy if you need to return to 0.2.3. The ZIP includes scripts, manifests, checksums, native skin, Sounds artwork, Init and license notices. No ROMs, model downloads or runtime network connection are required.
 
 ## Validation and performance
 
-Final **1.1.1** ARM64 library, measured on Live III / MPC OS 3.10.1,
+Final **1.1.2** ARM64 library, measured on Live III / MPC OS 3.10.1,
 44.1 kHz / 128-frame blocks, one Cortex-A76 core:
 
 | Benchmark | p99 block budget | Maximum | Verdict |
 |---|---:|---:|---|
-| Standard OpenMPC | 28.6% | 42.2% | **WARN** |
-| Additional full-parameter stress | 25.0% | 39.0% | **WARN** |
+| Standard OpenMPC | 27.9% | 38.8% | **WARN** |
+| Full-parameter stress | 26.5% | 38.0% | **WARN** |
 
 These are one audio thread's block-budget percentages, not the MPC project CPU
-meter. Check headroom in your own project; multi-instance capacity is unverified.
+meter. Leave headroom in your project; multi-instance capacity is unverified.
 The installer records the standard run.
-[Exact-binary reports, comparison and limits](benchmarks/1.1.1/README.md).
+[Exact-binary reports, comparison and limits](benchmarks/1.1.2/README.md).
 
-Native ASan/UBSan, ARM64/QEMU, state/migration/MIDI regressions, skin and safe
-updater/converter checks pass; see [validation](docs/TESTING.md). The maintainer
-accepted the installed 1.1.1 build on Live III. Actual MIDI event timing and the
-automatable parameter are covered by VST host tests; a complete MPC Arranger
-recording workflow has not been separately validated. Synthesis quality, model
-weights and processing rate are unchanged.
+Native ASan/UBSan, actual ARM64/QEMU, state/migration/MIDI, skin and safe updater/
+converter checks pass; see [validation](docs/TESTING.md). The selector regression
+covers slow reversals, changing speeds, absolute sweeps and host feedback echoes.
+Synthesis quality, model weights, processing rate and parameter IDs are retained.
+A complete MPC Arranger recording workflow is not separately validated.
 [Hardware evidence and its limits](tested.json).
 
 ## Build, roadmap and license

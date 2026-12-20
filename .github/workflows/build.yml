@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: open-mpc/mpc-vst-plugins
-          ref: 1333b508dd6ee9201740ba492219c0aff7ac7ad8
+          ref: 51c0ded4a65a010f47c43abe3e55650e19ef1fe0
           path: mpc-vst-plugins-release-tools
           persist-credentials: false
       - name: Install build dependencies
@@ -40,6 +40,7 @@ jobs:
           git apply ../port/patches/mpc-engine-program-bank.patch
           git apply ../port/patches/mpc-pattern-cc-capture.patch
           git apply ../port/patches/mpc-local-runtime.patch
+          git apply ../port/patches/mpc-enum-relative-ticks.patch
           sha256sum -c ../port/patches/mpc-runtime.SHA256
       - name: Preset converter safety tests
         working-directory: port

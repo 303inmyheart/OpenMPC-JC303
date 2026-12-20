@@ -1,3 +1,26 @@
+# JC303 MPC 1.1.2 release validation
+
+- Issue #3 was reproduced through the existing native VST2 library: after
+  forward ticks, slow reverse ticks could keep returning the same Drive model.
+  The added regression fails against the old wrapper before this fix.
+- The correction recognizes rebased relative hardware ticks, including a change
+  in speed before reversing, without changing parameter descriptors, UID,
+  synthesis code, sound state, presets or pattern-bank formats.
+- Dedicated tests cover both 1/128 and 1/100 normalized hardware quanta, mixed
+  tick sizes, accelerated-to-slow reversals, all 37 models and endpoints,
+  absolute sweeps, held positions, direct touch/automation and absent,
+  immediate or delayed host echoes. Existing LFO sweep tests are retained.
+- Full native ASan/UBSan and actual ARM64/QEMU suites pass, including the
+  existing audio, state, sequencer and preset regressions. These are functional
+  checks, not a hardware performance benchmark.
+- Test build 1.1.2 was installed on Live III: 651 payload files and 30 native
+  presets hash-verified; preferences/pattern bank preserved, unrelated settings
+  unchanged. The MPC application restarted successfully.
+- Final exact-binary Live III benchmark: standard WARN 27.9% / 38.8%;
+  full stress WARN 26.5% / 38.0%. See benchmarks/1.1.2. The maintainer requested
+  release after installation; a separate manual selector retest was not reported.
+  Multi-instance capacity and long sessions remain unverified.
+
 # JC303 MPC 1.1.1 release validation
 
 - Native ASan/UBSan and full actual ARM64/QEMU suites pass. Tests run with fresh

@@ -52,6 +52,8 @@ def prepare():
         raise SystemExit('Apply patches/mpc-pattern-cc-capture.patch to MPC_VST; see BUILDING.md.')
     if 'ENGINE_PROGRAM_COUNT' not in (MPC/'wrapper/vst2_wrap.c').read_text():
         raise SystemExit('Apply patches/mpc-engine-program-bank.patch to MPC_VST; see BUILDING.md.')
+    if 'ENUM_RELATIVE_TICKS' not in (MPC/'wrapper/vst2_wrap.c').read_text():
+        raise SystemExit('Apply patches/mpc-enum-relative-ticks.patch to MPC_VST; see BUILDING.md.')
     if not (MPC/'wrapper/audio_format.h').exists():
         raise SystemExit('Apply patches/mpc-float32.patch to MPC_VST first; see BUILDING.md.')
     run([sys.executable, MPC/'tools/gen_vst.py', ROOT/'vst.json', '--params-h'])
